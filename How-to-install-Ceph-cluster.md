@@ -3,8 +3,9 @@ Welcome to the Ceph wiki!
 With this procedure you will deploy a Ceph cluster made by one node running a metadata server, a monitor and acts as admin node too and 2 OSD nodes. The admin node will be "group0vm1" meanwhile the 2 OSDs will be "group0vm2" and "group0vm3".
 
 On every cluster node create a "ceph" user and set to it a new password:
-sudo useradd -d /home/ceph -m ceph
-sudo passwd ceph
+
+`sudo useradd -d /home/ceph -m ceph`
+`sudo passwd ceph`
 
 To provide full privileges to the user, add the following to /etc/sudoers.d/ceph:
 echo "ceph ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ceph
