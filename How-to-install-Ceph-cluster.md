@@ -5,6 +5,7 @@ With this procedure you will deploy a Ceph cluster made by one node running a me
 On every cluster node create a "ceph" user and set to it a new password:
 
 `sudo useradd -d /home/ceph -m ceph`
+
 `sudo passwd ceph`
 
 To provide full privileges to the user, add the following to /etc/sudoers.d/ceph:
