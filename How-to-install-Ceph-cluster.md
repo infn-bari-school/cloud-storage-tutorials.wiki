@@ -70,7 +70,7 @@ Edit the .ssh/config file for the ceph user, the config file should be like this
 
 >    User ceph
 
-On the admin node add repository key for Ceph repositoy (we are assuming that your running a ubuntu/debian based distribution):
+On the admin node add repository key for Ceph repository (we are assuming that your running a ubuntu/debian based distribution):
 
 `wget -q -O- 'https://ceph.com/git/?p=ceph.git;a=blob_plain;f=keys/release.asc' | sudo apt-key add -`
 
@@ -149,11 +149,11 @@ Now check if the MDS has been deployed correctly:
 `ceph mds dump`
 
 Ceph prepares some default storage pools named "rbd", "data" and "metadata". You have to indicate the proper number of placement group to use for every pool.
-To compute a good amount of placement group for one pool use the following formula:
+To compute a good amount of placement group for one pool use the following formula (**NOTE: #replica is the desired number of replicas for one pool**):
 
 (#OSD daemons * 100) / #replica
 
-Round the result to the next power of 2: in our case will be (2*100)/2 = 100, rounded to 128. So run the following commands from the admin node to set the right amount of placement groups for the default pools (NOTE: you also have to indicate for each pool how many available placement groups to use for storing purposes setting the pgp_num variable). Usually the creation of new PGs needs time, therefore wait a bit if you receive some error messages:
+Round the result to the next power of 2: in our case will be (2*100)/2 = 100, rounded to 128. So run the following commands from the admin node to set the right amount of placement groups for the default pools (**NOTE: you also have to indicate for each pool how many available placement groups to use for storing purposes setting the pgp_num variable**). Usually the creation of new PGs needs time, therefore wait a bit if you receive some error messages:
 
 `ceph osd pool set data pg_num 128`
 
