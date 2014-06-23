@@ -2,6 +2,9 @@ Welcome to the Ceph wiki for the INFN Bari Cloud School!
 
 With this procedure you will deploy a Ceph (version Firefly 0.80.1) cluster on Ubuntu 12.04 LTS made by one node running a metadata server, a monitor and acts also as admin node and 2 OSD nodes. The admin node will be "group0vm1" meanwhile the 2 OSDs will be "group0vm2" and "group0vm3" (**NOTE: you need a proper kernel version and the node clocks have to be synchronized, follow the Ceph official documentation for more details**).
 
+The following image shows the cluster architecture that you are going to deploy for the testing environment:
+
+
 On every cluster node create a "ceph" user and set to it a new password:
 
 `sudo useradd -d /home/ceph -m ceph`
@@ -47,17 +50,25 @@ Copy the key to each cluster node and test the password-less access:
 
 Edit the .ssh/config file for the ceph user, the config file should be like this:
 
-Host group0vm1
-   Hostname group0vm1
-   User ceph
+> Host group0vm1
 
-Host group0vm2
-   Hostname group0vm2
-   User ceph
+>    Hostname group0vm1
 
-Host group0vm3
-   Hostname group0vm3
-   User ceph
+>    User ceph
+
+
+> Host group0vm2
+
+>    Hostname group0vm2
+
+>    User ceph
+
+
+> Host group0vm3
+
+>    Hostname group0vm3
+
+>    User ceph
 
 On the admin node add repository key for Ceph repositoy (we are assuming that your running a ubuntu/debian based distribution):
 
