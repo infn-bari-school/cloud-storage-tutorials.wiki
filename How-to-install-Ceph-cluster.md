@@ -8,9 +8,11 @@ On every cluster node create a "ceph" user and set to it a new password:
 
 `sudo passwd ceph`
 
-To provide full privileges to the user, add the following to /etc/sudoers.d/ceph:
+To provide full privileges to the user, on every cluster node add the following to /etc/sudoers.d/ceph:
 
 `echo "ceph ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ceph`
+
+And change permissions in this way:
 
 `sudo chmod 0440 /etc/sudoers.d/ceph`
 
