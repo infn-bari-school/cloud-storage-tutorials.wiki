@@ -177,6 +177,6 @@ To try to store one file into "data" pool use a command like this:
 
 `rados put {object-name} {file-path} --pool=data`
 
-To mount ceph FS with FUSE (suggested), run:
+To mount ceph FS with FUSE (suggested, you need ceph-fuse package), run:
 
 `ceph-fuse -m {monitor_hostname:6789} {mount_point_path}`
