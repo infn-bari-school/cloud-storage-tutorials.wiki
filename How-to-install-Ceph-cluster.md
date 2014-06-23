@@ -172,3 +172,11 @@ Finally check the cluster status:
 `ceph status`
 
 If it's "active+clean" you can start using your new ceph cluster, otherwise is preferable to debug and get the active+clean status. 
+
+To try to store one file into "data" pool use a command like this:
+
+`rados put {object-name} {file-path} --pool=data`
+
+To mount ceph FS with FUSE (suggested), run:
+
+`ceph-fuse -m {monitor_hostname:6789} {mount_point_path}`
