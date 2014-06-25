@@ -164,6 +164,16 @@ If the size is not set on 2 and min_size is not set on value 1 do the following 
 
 **NOTE: we are using replica 2 only in this test environment, in production systems usually is suggested replica 3 (and it's strongly suggested to have 3 OSDs at least).**
 
+At this point check the cluster status with the following command:
+
+`ceph status`
+
+If you have a warning like this: "**health HEALTH_WARN 192 pgs stuck unclean**" you have to restart the Ceph OSD daemons, so on every OSD node run:
+
+`sudo restart ceph-osd-all`
+
+Wait a bit and then check if the status is "active+clean" with the usual `ceph status` command.
+
 Create the MDS, from the admin node run:
 
 `ceph-deploy mds create group0vm1`
