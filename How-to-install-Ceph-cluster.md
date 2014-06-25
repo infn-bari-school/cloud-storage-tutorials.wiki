@@ -213,7 +213,7 @@ To try to store one file into "data" pool use a command like this (in this case 
 
 Do this command to check if the file has been stored into the pool "data":
 
-rados ls -p data
+`rados ls -p data`
 
 To mount ceph FS with FUSE (suggested, you need ceph-fuse package), run:
 
