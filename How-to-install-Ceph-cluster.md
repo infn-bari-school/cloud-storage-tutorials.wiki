@@ -144,6 +144,26 @@ From the admin node check the cluster status and the OSD tree map:
 
 `ceph osd tree`
 
+Check the size replica with:
+
+`ceph osd dump | grep replica`
+
+If the size is not set on 2 and min_size is not set on value 1 do the following commands to set replica 2 for each pool and min_size (minimum amount of active PG to do r/w operations):
+
+`     ceph osd pool set data size 2`
+
+`     ceph osd pool set metadata size 2`
+
+`     ceph osd pool set rbd size 2`
+
+`     ceph osd pool set data min_size 1`
+
+`     ceph osd pool set metadata min_size 1`
+
+`     ceph osd pool set rbd min_size 1`
+
+**NOTE: we are using replica 2 only in this test environment, in production systems usually is suggested replica 3 (and it's strongly suggested to have 3 OSDs at least).**
+
 Create the MDS, from the admin node run:
 
 `ceph-deploy mds create group0vm1`
