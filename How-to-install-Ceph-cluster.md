@@ -26,17 +26,15 @@ as ceph user generate the ssh key
 
 You will have output like this:
 
-> Generating public/private key pair.
-
-> Enter file in which to save the key (/ceph-client/.ssh/id_rsa):
-
-> Enter passphrase (empty for no passphrase):
-
-> Enter same passphrase again:
-
-> Your identification has been saved in /ceph-client/.ssh/id_rsa.
-
-> Your public key has been saved in /ceph-client/.ssh/id_rsa.pub.
+```
+Generating public/private rsa key pair.
+Enter file in which to save the key (/home/ceph/.ssh/id_rsa):
+Created directory '/home/ceph/.ssh'.
+Enter passphrase (empty for no passphrase):
+Enter same passphrase again:
+Your identification has been saved in /home/ceph/.ssh/id_rsa.
+Your public key has been saved in /home/ceph/.ssh/id_rsa.pub.
+```
 
 
 Copy the key to each cluster node and test the password-less access:
