@@ -21,6 +21,7 @@ And change permissions in this way:
 
 Configure your admin node with password-less SSH access to each node running Ceph daemons (leave the passphrase empty), so on your admin node group0vm1 run:
 
+as ceph user generate the ssh key 
 `ssh-keygen`
 
 You will have output like this:
