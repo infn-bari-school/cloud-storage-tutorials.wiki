@@ -49,7 +49,7 @@ Copy the key to each cluster node and test the password-less access:
 
 `ssh ceph@group0vm3`
 
-Edit the .ssh/config file for the ceph user, the config file should be like this:
+on the admin node edit the .ssh/config file for the ceph user, the config file should be like this:
 
 > Host group0vm1
 
