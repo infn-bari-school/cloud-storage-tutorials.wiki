@@ -207,9 +207,13 @@ Finally check the cluster status:
 
 If it's "active+clean" you can start using your new ceph cluster, otherwise is preferable to debug and get the active+clean status. 
 
-To try to store one file into "data" pool use a command like this:
+To try to store one file into "data" pool use a command like this (in this case in our admin node):
 
 `rados put {object-name} {file-path} --pool=data`
+
+Do this command to check if the file has been stored into the pool "data":
+
+rados ls -p data
 
 To mount ceph FS with FUSE (suggested, you need ceph-fuse package), run:
 
