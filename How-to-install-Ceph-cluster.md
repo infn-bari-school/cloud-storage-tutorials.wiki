@@ -103,7 +103,12 @@ Always from the working directory run the following command to create the initia
 
 `ceph-deploy mon create-initial`
 
+If you get a warning message like this: "[ceph_deploy.gatherkeys][WARNIN] Unable to find /var/lib/ceph/bootstrap-mds/ceph.keyring on ['group0vm1']" run the following command:
+
+`ceph-deploy gatherkeys group0vm1`
+
 From the working directory run this command to let group0vm1 to be the admin node (you can add more admin nodes)
+
 
 `ceph-deploy admin group0vm1`
 
@@ -123,7 +128,7 @@ Then prepare the OSD devices (**NOTE: YOU WILL LOSE DATA STORED ON THESE DISKS**
 
 `ceph-deploy disk zap group0vm3:vdb`
 
-Then gather useful keys to deploy the OSDs, on the admin node run:
+Then gather useful keys to deploy the OSDs, on the admin node run (if you did not do it previously):
 
 `ceph-deploy gatherkeys group0vm1`
 
