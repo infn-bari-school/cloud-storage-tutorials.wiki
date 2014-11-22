@@ -39,33 +39,44 @@ Your public key has been saved in /home/ceph/.ssh/id_rsa.pub.
 
 Copy the key to each cluster node and test the password-less access:
 
-`ssh-copy-id ceph@group0vm2`
+`ssh-copy-id ceph@vm02`
 
-`ssh-copy-id ceph@group0vm3`
+`ssh-copy-id ceph@vm03`
 
-`ssh ceph@group0vm2`
+`ssh-copy-id ceph@vm04`
 
-`ssh ceph@group0vm3`
+`ssh ceph@vm02`
+
+`ssh ceph@vm03`
+
+`ssh ceph@vm04`
 
 on the admin node edit the .ssh/config file for the ceph user, the config file should be like this:
 
-> Host group0vm1
+> Host vm01
 
->    Hostname group0vm1
-
->    User ceph
-
-
-> Host group0vm2
-
->    Hostname group0vm2
+>    Hostname vm01
 
 >    User ceph
 
 
-> Host group0vm3
+> Host vm02
 
->    Hostname group0vm3
+>    Hostname vm02
+
+>    User ceph
+
+
+> Host vm03
+
+>    Hostname vm03
+
+>    User ceph
+
+
+> Host vm04
+
+>    Hostname vm04
 
 >    User ceph
 
@@ -97,46 +108,52 @@ Check the installed version on every node:
 
 From the admin node, into the working directory, run this command in order to indicate to ceph-deploy which nodes will be the initial monitors:
 
-`ceph-deploy new group0vm1`
+`ceph-deploy new vm01`
 
 Always from the working directory run the following command to create the initial monitors:
 
 `ceph-deploy mon create-initial`
 
-If you get a warning message like this: "[ceph_deploy.gatherkeys][WARNIN] Unable to find /var/lib/ceph/bootstrap-mds/ceph.keyring on ['group0vm1']" run the following command:
+If you get a warning message like this: "[ceph_deploy.gatherkeys][WARNIN] Unable to find /var/lib/ceph/bootstrap-mds/ceph.keyring on ['vm01']" run the following command:
 
 `ceph-deploy gatherkeys group0vm1`
 
-From the working directory run this command to let group0vm1 to be the admin node (you can add more admin nodes)
+From the working directory run this command to let vm01 to be the admin node (you can add more admin nodes)
 
 
-`ceph-deploy admin group0vm1`
+`ceph-deploy admin vm01`
 
-On every admin node run:
+On each admin node run:
 
 `sudo chmod +r /etc/ceph/ceph.client.admin.keyring`
 
 On the admin node, into the working directory, for every future OSD node list the available disks:
 
-`ceph-deploy disk list group0vm2`
+`ceph-deploy disk list vm02`
 
-`ceph-deploy disk list group0vm3`
+`ceph-deploy disk list vm03`
+
+`ceph-deploy disk list vm04`
 
 Then prepare the OSD devices (**NOTE: YOU WILL LOSE DATA STORED ON THESE DISKS**). This command will make on every disk a partition for the journal and a partition for data.
  
-`ceph-deploy disk zap group0vm2:vdb`
+`ceph-deploy disk zap vm02:vdb`
 
-`ceph-deploy disk zap group0vm3:vdb`
+`ceph-deploy disk zap vm03:vdb`
+
+`ceph-deploy disk zap vm04:vdb`
 
 Then gather useful keys to deploy the OSDs, on the admin node run (if you did not do it previously):
 
-`ceph-deploy gatherkeys group0vm1`
+`ceph-deploy gatherkeys vm01`
 
 Create the OSDs, from the admin node run:
 
-`ceph-deploy osd create group0vm2:vdb`
+`ceph-deploy osd create vm02:vdb`
 
-`ceph-deploy osd create group0vm3:vdb`
+`ceph-deploy osd create vm03:vdb`
+
+`ceph-deploy osd create vm04:vdb`
 
 From the admin node check the cluster status and the OSD tree map:
 
@@ -148,21 +165,19 @@ Check the size replica with:
 
 `ceph osd dump | grep replica`
 
-If the size is not set on 2 and min_size is not set on value 1 do the following commands to set replica 2 for each pool and min_size (minimum amount of active PG to do r/w operations):
+If the size is not set on 3 and min_size is not set on value 2 do the following commands to set replica 3 for each pool and min_size (minimum amount of active PG to do r/w operations):
 
-`     ceph osd pool set data size 2`
+`     ceph osd pool set data size 3`
 
-`     ceph osd pool set metadata size 2`
+`     ceph osd pool set metadata size 3`
 
-`     ceph osd pool set rbd size 2`
+`     ceph osd pool set rbd size 3`
 
-`     ceph osd pool set data min_size 1`
+`     ceph osd pool set data min_size 2`
 
-`     ceph osd pool set metadata min_size 1`
+`     ceph osd pool set metadata min_size 2`
 
-`     ceph osd pool set rbd min_size 1`
-
-**NOTE: we are using replica 2 only in this test environment, in production systems usually is suggested replica 3 (and it's strongly suggested to have 3 OSDs at least).**
+`     ceph osd pool set rbd min_size 2`
 
 At this point check the cluster status with the following command:
 
@@ -176,7 +191,7 @@ Wait a bit and then check if the status is "active+clean" with the usual `ceph s
 
 Create the MDS, from the admin node run:
 
-`ceph-deploy mds create group0vm1`
+`ceph-deploy mds create vm01`
 
 Now check if the MDS has been deployed correctly:
 
@@ -187,7 +202,7 @@ To compute a good amount of placement group for one pool use the following formu
 
 (#OSD daemons * 100) / #replica
 
-Round the result to the next power of 2: in our case will be (2*100)/2 = 100, rounded to 128. So run the following commands from the admin node to set the right amount of placement groups for the default pools (**NOTE: you also have to indicate for each pool how many available placement groups to use for storing purposes setting the pgp_num variable**). **Usually the creation of new PGs needs time, therefore wait a bit if you receive some error messages**:
+Round the result to the next power of 2: in our case will be (3*100)/3 = 100, rounded to 128. So run the following commands from the admin node to set the right amount of placement groups for the default pools (**NOTE: you also have to indicate for each pool how many available placement groups to use for storing purposes setting the pgp_num variable**). **Usually the creation of new PGs needs time, therefore wait a bit if you receive some error messages**:
 
 `ceph osd pool set data pg_num 128`
 
