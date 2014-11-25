@@ -53,32 +53,11 @@ Copy the key to each cluster node and test the password-less access:
 
 on the admin node edit the .ssh/config file for the ceph user, the config file should be like this:
 
-> Host vm01
-
->    Hostname vm01
-
->    User ceph
-
-
-> Host vm02
-
->    Hostname vm02
-
->    User ceph
-
-
-> Host vm03
-
->    Hostname vm03
-
->    User ceph
-
-
-> Host vm04
-
->    Hostname vm04
-
->    User ceph
+<pre>
+Host vm01 vm02 vm03 vm04 
+Hostname %h
+User ceph
+</pre>
 
 On the admin node add repository key for Ceph repository (we are assuming that your running a ubuntu/debian based distribution):
 
