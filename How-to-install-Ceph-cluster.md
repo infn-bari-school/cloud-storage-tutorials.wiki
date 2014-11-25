@@ -212,3 +212,9 @@ Do this command to check if the file has been stored into the pool "data":
 To mount ceph FS with FUSE (suggested, you need ceph-fuse package), run:
 
 `ceph-fuse -m {monitor_hostname:6789} {mount_point_path}`
+
+Note: configure the mount in /etc/fstab:
+<pre>
+#ceph-fuse
+id=admin  /ceph-fs  fuse.ceph defaults 0 0
+</pre>
