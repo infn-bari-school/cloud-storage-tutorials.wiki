@@ -211,7 +211,11 @@ Do this command to check if the file has been stored into the pool "data":
 
 `rados ls -p data`
 
-To mount ceph FS with FUSE (suggested, you need ceph-fuse package), run:
+To mount ceph FS with FUSE, first install ceph-fuse with the command
+
+`apt-get install ceph-fuse`
+
+and then mount it, running:
 
 `ceph-fuse -m {monitor_hostname:6789} {mount_point_path}`
 
