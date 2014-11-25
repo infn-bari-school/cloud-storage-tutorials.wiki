@@ -219,6 +219,11 @@ and then mount it, running:
 
 `ceph-fuse -m {monitor_hostname:6789} {mount_point_path}`
 
+Note that the `mount_point_path` must exist before you can mount the ceph filesystem.
+In our case the mountpoint is the directory `/ceph-fs` that we create with
+
+`mkdir /ceph-fs`
+
 Note: configure the mount in /etc/fstab:
 <pre>
 #ceph-fuse
