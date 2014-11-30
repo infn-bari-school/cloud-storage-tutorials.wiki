@@ -19,9 +19,8 @@ And change permissions in this way:
 
 `sudo chmod 0440 /etc/sudoers.d/ceph`
 
-Configure your admin node with password-less SSH access to each node running Ceph daemons (leave the passphrase empty), so on your admin node vm01 run:
-
-as ceph user generate the ssh key 
+Configure your admin node with password-less SSH access to each node running Ceph daemons (leave the passphrase empty).
+On your admin node vm01, as ceph user, generate the ssh key 
 `ssh-keygen`
 
 You will have output like this:
