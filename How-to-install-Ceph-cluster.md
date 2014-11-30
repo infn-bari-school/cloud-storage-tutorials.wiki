@@ -22,9 +22,9 @@ And change permissions in this way:
 Configure your admin node with password-less SSH access to each node running Ceph daemons (leave the passphrase empty).
 On your admin node vm01, become ceph user and generate the ssh key:
 ```
-su - ceph
-/bin/bash
-ssh-keygen
+# su - ceph
+$ /bin/bash
+$ ssh-keygen -t dsa
 ```
 
 You will have output like this:
