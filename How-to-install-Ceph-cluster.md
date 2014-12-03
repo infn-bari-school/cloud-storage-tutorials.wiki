@@ -1,6 +1,6 @@
 Welcome to the Ceph wiki for the INFN Bari Cloud School!
 
-With this procedure you will deploy a Ceph (version Firefly 0.80.x) cluster on Ubuntu 12.04 LTS made by one node running a metadata server, a monitor and acts also as admin node and 3 OSD nodes. The admin node will be "vm01" meanwhile the 3 OSDs will be "vm02", "vm03" and "vm04" (**NOTE: you need a proper kernel version and the node clocks have to be synchronized, follow the Ceph official documentation for more details**).
+With this procedure you will deploy a Ceph (version Firefly 0.80.x) cluster on Ubuntu 12.04 LTS made by one node running a metadata server, a monitor and acts also as admin node and 3 OSD nodes. The admin node will be "node01" meanwhile the 3 OSDs will be "node02", "node03" and "node04" (**NOTE: you need a proper kernel version and the node clocks have to be synchronized, follow the Ceph official documentation for more details**).
 
 The following image shows the cluster architecture that you are going to deploy for the testing environment:
 ![ceph cluster architecture](https://github.com/infn-bari-school/ceph/blob/master/images/Ceph_deployment_ba.png)
@@ -20,7 +20,7 @@ And change permissions in this way:
 `sudo chmod 0440 /etc/sudoers.d/ceph`
 
 Configure your admin node with password-less SSH access to each node running Ceph daemons (leave the passphrase empty).
-On your admin node vm01, become ceph user and generate the ssh key:
+On your admin node node01, become ceph user and generate the ssh key:
 ```
 # su - ceph
 $ /bin/bash
@@ -42,22 +42,22 @@ Your public key has been saved in /home/ceph/.ssh/id_rsa.pub.
 
 Copy the key to each cluster node and test the password-less access:
 
-`ssh-copy-id ceph@vm02`
+`ssh-copy-id ceph@node02`
 
-`ssh-copy-id ceph@vm03`
+`ssh-copy-id ceph@node03`
 
-`ssh-copy-id ceph@vm04`
+`ssh-copy-id ceph@node04`
 
-`ssh ceph@vm02`
+`ssh ceph@node02`
 
-`ssh ceph@vm03`
+`ssh ceph@node03`
 
-`ssh ceph@vm04`
+`ssh ceph@node04`
 
 on the admin node edit the .ssh/config file for the ceph user, the config file should be like this:
 
 <pre>
-Host vm01 vm02 vm03 vm04 
+Host node01 node02 node03 node04 
 Hostname %h
 User ceph
 </pre>
@@ -84,7 +84,7 @@ Using the ceph user, run the following commands:
 
 From the admin node, into the working directory, run this command to install ceph on all the cluster nodes:
 
-`ceph-deploy install vm01 vm02 vm03 vm04`
+`ceph-deploy install node01 node02 node03 noed04`
 
 Check the installed version on every node:
 
@@ -92,20 +92,20 @@ Check the installed version on every node:
 
 From the admin node, into the working directory, run this command in order to indicate to ceph-deploy which nodes will be the initial monitors:
 
-`ceph-deploy new vm01`
+`ceph-deploy new node01`
 
 Always from the working directory run the following command to create the initial monitors:
 
 `ceph-deploy mon create-initial`
 
-If you get a warning message like this: "[ceph_deploy.gatherkeys][WARNIN] Unable to find /var/lib/ceph/bootstrap-mds/ceph.keyring on ['vm01']" run the following command:
+If you get a warning message like this: "[ceph_deploy.gatherkeys][WARNIN] Unable to find /var/lib/ceph/bootstrap-mds/ceph.keyring on ['node01']" run the following command:
 
-`ceph-deploy gatherkeys vm01`
+`ceph-deploy gatherkeys node01`
 
-From the working directory run this command to let vm01 to be the admin node (you can add more admin nodes)
+From the working directory run this command to let node01 to be the admin node (you can add more admin nodes)
 
 
-`ceph-deploy admin vm01`
+`ceph-deploy admin node01`
 
 On each admin node run:
 
@@ -113,31 +113,31 @@ On each admin node run:
 
 On the admin node, into the working directory, for every future OSD node list the available disks:
 
-`ceph-deploy disk list vm02`
+`ceph-deploy disk list node02`
 
-`ceph-deploy disk list vm03`
+`ceph-deploy disk list node03`
 
-`ceph-deploy disk list vm04`
+`ceph-deploy disk list node04`
 
 Then prepare the OSD devices (**NOTE: YOU WILL LOSE DATA STORED ON THESE DISKS**). This command will make on every disk a partition for the journal and a partition for data.
  
-`ceph-deploy disk zap vm02:vdb`
+`ceph-deploy disk zap node02:sdb`
 
-`ceph-deploy disk zap vm03:vdb`
+`ceph-deploy disk zap node03:sdb`
 
-`ceph-deploy disk zap vm04:vdb`
+`ceph-deploy disk zap node04:sdb`
 
 Then gather useful keys to deploy the OSDs, on the admin node run (if you did not do it previously):
 
-`ceph-deploy gatherkeys vm01`
+`ceph-deploy gatherkeys node01`
 
 Create the OSDs, from the admin node run:
 
-`ceph-deploy osd create vm02:vdb`
+`ceph-deploy osd create node02:sdb`
 
-`ceph-deploy osd create vm03:vdb`
+`ceph-deploy osd create node03:sdb`
 
-`ceph-deploy osd create vm04:vdb`
+`ceph-deploy osd create node04:sdb`
 
 From the admin node check the cluster status and the OSD tree map:
 
@@ -175,7 +175,7 @@ Wait a bit and then check if the status is "active+clean" with the usual `ceph s
 
 Create the MDS, from the admin node run:
 
-`ceph-deploy mds create vm01`
+`ceph-deploy mds create node01`
 
 Now check if the MDS has been deployed correctly:
 
