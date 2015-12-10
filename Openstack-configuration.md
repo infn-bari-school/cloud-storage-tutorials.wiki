@@ -1,0 +1,201 @@
+# Openstack configuration
+
+## Configure clients:
+
+Install the key and the repo:
+
+```
+wget -q -O- 'https://download.ceph.com/keys/release.asc' | sudo apt-key add -
+echo deb http://download.ceph.com/debian-infernalis/ $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/ceph.list
+sudo apt-get update
+```
+
+on the `glance-api` node:
+```
+apt-get install python-rbd
+```
+
+on the On the `nova-compute`, `cinder-backup` and on the `cinder-volume` node: 
+```
+sudo apt-get install ceph-common
+```
+
+On the nodes running glance-api, cinder-volume, nova-compute copy the ceph.conf file `/etc/ceph/ceph.conf`
+
+### Create pools and Setup Ceph Client Authentication:
+
+```
+ceph osd pool create volumes 128
+ceph osd pool create images 128
+ceph osd pool create backups 128
+ceph osd pool create vms 128
+```
+
+```
+ceph auth get-or-create client.cinder mon 'allow r' osd 'allow class-read object_prefix rbd_children, allow rwx pool=volumes, allow rwx pool=vms, allow rx pool=images'
+ceph auth get-or-create client.glance mon 'allow r' osd 'allow class-read object_prefix rbd_children, allow rwx pool=images'
+ceph auth get-or-create client.cinder-backup mon 'allow r' osd 'allow class-read object_prefix rbd_children, allow rwx pool=backups'
+```
+
+Add the keyrings for client.cinder, client.glance, and client.cinder-backup to the appropriate nodes and change their ownership:
+```
+# on the cinder-volume and nova-api servers: 
+ceph auth get-or-create client.cinder |  sudo tee /etc/ceph/ceph.client.cinder.keyring
+sudo chown cinder:cinder /etc/ceph/ceph.client.cinder.keyring
+
+# on the glance-api server:
+ceph auth get-or-create client.glance | sudo tee /etc/ceph/ceph.client.glance.keyring
+sudo chown glance:glance /etc/ceph/ceph.client.glance.keyring
+```
+
+## Enable RBD backend for Cinder:
+
+On the `nova-compute` nodes you need to store the secret key of the client.cinder user in libvirt:
+```
+ceph auth get-key client.cinder |  tee client.cinder.key
+```
+
+Then, on the compute nodes, add the secret key to libvirt and remove the temporary copy of the key:
+```
+uuidgen
+457eb676-33da-42ec-9a8c-9293d545c337
+
+cat > secret.xml <<EOF
+<secret ephemeral='no' private='no'>
+  <uuid>457eb676-33da-42ec-9a8c-9293d545c337</uuid>
+  <usage type='ceph'>
+    <name>client.cinder secret</name>
+  </usage>
+</secret>
+EOF
+sudo virsh secret-define --file secret.xml
+Secret 457eb676-33da-42ec-9a8c-9293d545c337 created
+sudo virsh secret-set-value --secret 457eb676-33da-42ec-9a8c-9293d545c337 --base64 $(cat client.cinder.key)
+```
+
+### CONFIGURING NOVA TO ATTACH CEPH RBD BLOCK DEVICE
+
+On every compute node, edit /etc/nova/nova.conf and add the following lines in the `[DEFAULT]` section:
+```
+rbd_user=cinder
+rbd_secret_uuid=457eb676-33da-42ec-9a8c-9293d545c337
+```
+
+Restart nova-compute:
+```
+service nova-compute restart 
+```
+
+### CONFIGURING CINDER
+
+OpenStack requires a driver to interact with Ceph block devices. You must also specify the pool name for the block device. Edit /etc/cinder/cinder.conf enabling the new backend rbddriver in the [DEFAULT] section:
+```
+enabled_backends=...,rbddriver
+
+[rbddriver]
+volume_backend_name=RBD
+volume_driver=cinder.volume.drivers.rbd.RBDDriver
+rbd_pool=volumes
+rbd_ceph_conf=/etc/ceph/ceph.conf
+rbd_flatten_volume_from_snapshot=false
+rbd_max_clone_depth=5
+rbd_store_chunk_size = 4
+rados_connect_timeout = -1
+glance_api_version = 2
+rbd_user=cinder
+rbd_secret_uuid=457eb676-33da-42ec-9a8c-9293d545c337
+```
+Using crudini:
+```
+crudini --set /etc/cinder/cinder.conf rbddriver volume_backend_name RBD
+crudini --set /etc/cinder/cinder.conf rbddriver volume_driver cinder.volume.drivers.rbd.RBDDriver
+crudini --set /etc/cinder/cinder.conf rbddriver rbd_pool volumes
+crudini --set /etc/cinder/cinder.conf rbddriver rbd_ceph_conf /etc/ceph/ceph.conf
+crudini --set /etc/cinder/cinder.conf rbddriver rbd_flatten_volume_from_snapshot false
+crudini --set /etc/cinder/cinder.conf rbddriver rbd_max_clone_depth 5
+crudini --set /etc/cinder/cinder.conf rbddriver rbd_store_chunk_size 4
+crudini --set /etc/cinder/cinder.conf rbddriver rados_connect_timeout -1
+crudini --set /etc/cinder/cinder.conf rbddriver glance_api_version 2
+crudini --set /etc/cinder/cinder.conf rbddriver rbd_user cinder
+crudini --set /etc/cinder/cinder.conf rbddriver rbd_secret_uuid 457eb676-33da-42ec-9a8c-9293d545c337
+```
+
+## Enable RBD backend for Nova:
+
+In order to boot all the virtual machines directly into Ceph, you must configure the ephemeral backend for Nova.
+
+Edit /etc/nova/nova.conf 
+```
+[libvirt]
+images_type = rbd
+images_rbd_pool = vms
+images_rbd_ceph_conf = /etc/ceph/ceph.conf
+rbd_user = cinder
+rbd_secret_uuid = 457eb676-33da-42ec-9a8c-9293d545c337
+disk_cachemodes="network=writeback"
+hw_disk_discard = unmap # enable discard support
+live_migration_flag= "VIR_MIGRATE_UNDEFINE_SOURCE,VIR_MIGRATE_PEER2PEER,VIR_MIGRATE_LIVE,VIR_MIGRATE_PERSIST_DEST,VIR_MIGRATE_TUNNELLED"
+```
+Using crudini:
+```
+export RBD_SECRET_UUID=
+crudini --set /etc/nova/nova.conf libvirt images_type rbd
+crudini --set /etc/nova/nova.conf libvirt images_rbd_pool vms
+crudini --set /etc/nova/nova.conf libvirt images_rbd_ceph_conf /etc/ceph/ceph.conf
+crudini --set /etc/nova/nova.conf libvirt rbd_user cinder
+crudini --set /etc/nova/nova.conf libvirt rbd_secret_uuid $RBD_SECRET_UUID
+crudini --set /etc/nova/nova.conf libvirt  disk_cachemodes "network=writeback"
+
+crudini --set /etc/nova/nova.conf libvirt inject_password false
+crudini --set /etc/nova/nova.conf libvirt inject_key false
+crudini --set /etc/nova/nova.conf libvirt inject_partition -2
+
+crudini --set /etc/nova/nova.conf libvirt hw_disk_discard unmap
+
+crudini --set /etc/nova/nova.conf libvirt live_migration_flag "VIR_MIGRATE_UNDEFINE_SOURCE,VIR_MIGRATE_PEER2PEER,VIR_MIGRATE_LIVE,VIR_MIGRATE_PERSIST_DEST,VIR_MIGRATE_TUNNELLED"
+```
+
+## Configure Glance
+
+Edit `/etc/glance/glance-api.conf`:
+
+```
+[DEFAULT]
+...
+default_store = rbd
+...
+[glance_store]
+stores = rbd
+rbd_store_pool = images
+rbd_store_user = glance
+rbd_store_ceph_conf = /etc/ceph/ceph.conf
+rbd_store_chunk_size = 8
+```
+Using crudini:
+```
+crudini --set /etc/glance/glance-api.conf glance_store default_store rbd
+crudini --set /etc/glance/glance-api.conf glance_store stores rbd
+crudini --set /etc/glance/glance-api.conf glance_store rbd_store_pool images
+crudini --set /etc/glance/glance-api.conf glance_store rbd_store_user glance
+crudini --set /etc/glance/glance-api.conf glance_store rbd_store_ceph_conf /etc/ceph/ceph.conf
+crudini --set /etc/glance/glance-api.conf glance_store rbd_store_chunk_size 8
+```
+
+If you want to enable copy-on-write cloning of images, also add under the [DEFAULT] section:
+```
+show_image_direct_url = True
+```
+
+Disable the Glance cache management to avoid images getting cached under /var/lib/glance/image-cache/, assuming your configuration file has flavor = keystone+cachemanagement:
+```
+[paste_deploy]
+flavor = keystone
+```
+
+Recommended properties for glance images:
+```
+hw_scsi_model=virtio-scsi: add the virtio-scsi controller and get better performance and support for discard operation
+hw_disk_bus=scsi: connect every cinder block devices to that controller
+hw_qemu_guest_agent=yes: enable the QEMU guest agent
+os_require_quiesce=yes: send fs-freeze/thaw calls through the QEMU guest agent
+```
