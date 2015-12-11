@@ -12,16 +12,9 @@ The final setup of the cluster is shown in the following figure:
 ![ceph-cluster-2.png](https://bitbucket.org/repo/jXRy9X/images/3634567-ceph-cluster-2.png)
 
 ## Step1: add the new encrypted OSDs
-From the admin node (vm01), into the working directory (`cd ceph-cluster`), run these commands:
+From the admin node (node-0), into the working directory (`cd cluster-ceph`), run these commands:
 ```
-#!bash
-ceph-deploy disk zap vm02:vdb
-ceph-deploy disk zap vm03:vdb
-ceph-deploy disk zap vm04:vdb
-
-ceph-deploy osd create --dmcrypt vm02:vdb
-ceph-deploy osd create --dmcrypt vm03:vdb
-ceph-deploy osd create --dmcrypt vm04:vdb
+for i in {1..3}; do ceph-deploy osd create --dmcrypt node-$i:vdc; done
 ```
 
 Note: by default, ceph stores the encryption keys in the folder /etc/ceph/dmcrypt-keys. 
@@ -33,6 +26,56 @@ You can check the cluster status and the OSD tree map:
 `ceph osd tree`
 
 ## Step2: Modify the crush map
+
+Modify the crush map by the admin node (node-0) as root
+
+Create the root bucket for the encrypted node
+```
+ceph osd crush add-bucket encrypted root
+```
+
+Create host bucket for enc osd and move to encrypted root
+```
+ceph osd crush add-bucket node-1-enc host
+ceph osd crush move node-1-enc root=encrypted
+
+ceph osd crush add-bucket node2-enc host
+ceph osd crush move node2-enc root=encrypted
+
+ceph osd crush add-bucket node3-enc host
+ceph osd crush move node3-enc root=encrypted
+```
+
+Move encrypted osd in the correct host bucket
+```
+ceph osd crush create-or-move osd.3 1 host=node-1-enc
+ceph osd crush create-or-move osd.4 1 host=node-2-enc
+ceph osd crush create-or-move osd.5 1 host=node-3-enc
+```
+
+Check the new tree
+```
+ceph osd tree
+```
+
+List the rule
+```
+ceph osd crush rule list
+```
+
+Create the rule to use encrypted bucket as the target for pool
+```
+ceph osd crush rule create-simple encrypted_ruleset encrypted host
+```
+
+List the rule
+```
+ceph osd crush rule list
+```
+
+### ALTERNATIVE: Manual crush edit
+**Alternative to previous instruction**
+
 Get the crush map and decompile it using the following commands:
 ```
 #!bash
