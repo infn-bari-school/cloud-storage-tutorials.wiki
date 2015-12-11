@@ -31,20 +31,45 @@ Replace `vdX` with the right device name.
 
 1. Modify the crush map
    ```
-   root ssd {
-        id -6
-        alg straw
-        hash 0
-        item node-4 weight 4.00
+   host node-1-ssd {
+	id -5		# do not change unnecessarily
+	# weight 0.005
+	alg straw
+	hash 0	# rjenkins1
+	item osd.3 weight 0.005
    }
-   rule ssd {
-        ruleset 4
-        type replicated
-        min_size 0
-        max_size 4
-        step take ssd
-        step chooseleaf firstn 0 type host
-        step emit
+   host node-2-ssd {
+	id -6		# do not change unnecessarily
+	# weight 0.005
+	alg straw
+	hash 0	# rjenkins1
+	item osd.4 weight 0.005
+   }
+   host node-3-ssd {
+	id -7		# do not change unnecessarily
+	# weight 0.005
+	alg straw
+	hash 0	# rjenkins1
+	item osd.5 weight 0.005
+   }
+   root ssd {
+	id -8		# do not change unnecessarily
+	# weight 0.015
+	alg straw
+	hash 0	# rjenkins1
+	item node-1-ssd weight 0.005
+	item node-2-ssd weight 0.005
+	item node-3-ssd weight 0.005
+   }
+   # rules
+   rule ssd_ruleset {
+	ruleset 1
+	type replicated
+	min_size 1
+	max_size 10
+	step take ssd
+	step chooseleaf firstn 0 type host
+	step emit
    }
    ```
     
