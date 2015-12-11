@@ -1,4 +1,4 @@
-## Add the new OSDs to the cluster:
+## Add the new SSD OSDs to the cluster:
 
 Add a new volume to each node of the cluster.
 
