@@ -55,14 +55,12 @@ Your public key has been saved in /home/ceph-deploy/.ssh/id_rsa.pub.
 
 Copy the key to each cluster node and test the password-less access:
 
-`ssh-copy-id ceph-deploy@node02`
+`ssh-copy-id ceph-deploy@node-1`
 
-`ssh-copy-id ceph-deploy@node03`
+`ssh-copy-id ceph-deploy@node-2`
 
-`ssh-copy-id ceph-deploy@node04`
+`ssh-copy-id ceph-deploy@node-3`
 
-
-install ntp
 
 On the admin node:
 ```
@@ -85,7 +83,7 @@ osd pool default size = 3
 ```
 Install ceph:
 ```
-for i in {0..3}; do ceph-deploy install --release jewel ceph-node0$i; done
+for i in {0..3}; do ceph-deploy install --release jewel node-$i; done
 ```
 
 Add the initial monitor(s) and gather the keys:
@@ -110,12 +108,12 @@ drwxr-xr-x 4 ceph-deploy ceph-deploy   4096 Sep 20 10:07 ../
 ```
 
 ```
-for i in {1..3}; do ceph-deploy disk list ceph-node0$i; done
-for i in {1..3}; do ceph-deploy osd create ceph-node0$i:vdb; done
+for i in {1..3}; do ceph-deploy disk list node-$i; done
+for i in {1..3}; do ceph-deploy osd create node-$i:vdb; done
 ```
 
 ```
-for i in {0..3}; do ceph-deploy admin ceph-node0$i; done
+for i in {0..3}; do ceph-deploy admin node-$i; done
 ```
 
 Ensure that you have the correct permissions for the ceph.client.admin.keyring.
@@ -125,7 +123,7 @@ sudo chmod +r /etc/ceph/ceph.client.admin.keyring
 
 Add the RADOS GW:
 ```
-ceph-deploy rgw create ceph-node-0
+ceph-deploy rgw create node-0
 ```
 
 Add the metadata server:
