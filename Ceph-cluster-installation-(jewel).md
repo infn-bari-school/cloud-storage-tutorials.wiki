@@ -233,6 +233,9 @@ How many pools do you see now?
 
 
 ## Basic Usage
+
+## RADOS
+
 Try to store one file into "data" pool (create it if it does not exist) using a command like this:
 
 `rados put {object-name} {file-path} --pool=data`
@@ -244,6 +247,10 @@ Do this command to check if the file has been stored into the pool "data":
 You can identify the object location with:
 `ceph osd map {pool-name} {object-name}`
 
+## RBD
+
+
+## CEPH FILESYSTEM
 To mount ceph FS with FUSE, first install ceph-fuse with the command
 
 `sudo apt-get install ceph-fuse`
