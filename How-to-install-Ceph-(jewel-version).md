@@ -247,8 +247,23 @@ Do this command to check if the file has been stored into the pool "data":
 You can identify the object location with:
 `ceph osd map {pool-name} {object-name}`
 
-## RBD
+## RADOS BLOCK DEVICE (RBD)
 
+We will use the `rbd` pool which was created during the cluster installation.
+Create a new image of size 1 GB:
+```
+rbd create --size 1024 testimg
+```
+ 
+
+List the rbd images:
+```
+rbd ls
+```
+Show detailed information on a specific image:
+```
+rbd info testimg
+```
 
 ## CEPH FILESYSTEM
 To mount ceph FS with FUSE, first install ceph-fuse with the command
