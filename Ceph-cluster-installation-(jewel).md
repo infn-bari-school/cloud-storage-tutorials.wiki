@@ -160,9 +160,30 @@ ceph-deploy@node-0:~/cluster-ceph$ ceph -s
                   64 active+clean
 ```
 
-Add the RADOS GW:
+Check the cluster's hierarchy:
 ```
-ceph-deploy rgw create node-0
+ceph osd tree
+```
+
+Example output:
+```
+ceph-deploy@node-0:~/cluster-ceph$ ceph osd tree
+ID WEIGHT  TYPE NAME       UP/DOWN REWEIGHT PRIMARY-AFFINITY 
+-1 0.04880 root default                                      
+-2 0.02440     host node-1                                   
+ 0 0.02440         osd.0        up  1.00000          1.00000 
+-3 0.02440     host node-2                                   
+ 1 0.02440         osd.1        up  1.00000          1.00000 
+```
+
+Get information about the pools:
+```
+ceph osd dump |grep pool
+```
+
+Example output:
+```
+pool 0 'rbd' replicated size 2 min_size 1 crush_ruleset 0 object_hash rjenkins pg_num 64 pgp_num 64 last_change 1 flags hashpspool stripe_width 0
 ```
 
 Add the metadata server:
@@ -170,7 +191,48 @@ Add the metadata server:
 ceph-deploy mds create node-0
 ```
 
-### Test it!
+Check the mds status:
+```
+ceph mds stat
+```
+
+You should see something like that:
+```
+ceph-deploy@node-0:~/cluster-ceph$ ceph mds stat
+e2:, 1 up:standby
+```
+
+A Ceph filesystem requires at least two RADOS pools, one for data and one for metadata. 
+```
+ceph osd pool create cephfs_data 64
+ceph osd pool create cephfs_metadata 64
+```
+
+Once the pools are created, you may enable the filesystem using the fs new command:
+```
+ceph fs new cephfs cephfs_metadata cephfs_data
+```
+
+Once a filesystem has been created, the MDS will be able to enter an active state. Check again its status:
+```
+ceph mds stat
+```
+
+You will see the mds in active state like this:
+```
+ceph-deploy@node-0:~/cluster-ceph$ ceph mds stat
+e4: 1/1/1 up {0=node-0=up:active}
+```
+
+Add the RADOS GW:
+```
+ceph-deploy rgw create node-0
+```
+
+How many pools do you see now?
+
+
+## Test it!
 Try to store one file into "data" pool (create it if it does not exist) using a command like this:
 
 `rados put {object-name} {file-path} --pool=data`
@@ -184,13 +246,19 @@ You can identify the object location with:
 
 To mount ceph FS with FUSE, first install ceph-fuse with the command
 
-`apt-get install ceph-fuse`
+`sudo apt-get install ceph-fuse`
 
 and then mount it, running:
 
-`ceph-fuse -m {monitor_hostname:6789} {mount_point_path}`
+`sudo ceph-fuse -m {monitor_hostname:6789} {mount_point_path}`
 
-Note that the `mount_point_path` must exist before you can mount the ceph filesystem.
+
+Note 1: You can get the IP of one of the Ceph monitors:
+```
+ceph mon stat
+```
+
+Note2:  the `mount_point_path` must exist before you can mount the ceph filesystem.
 In our case the mountpoint is the directory `/ceph-fs` that we create with
 
 `sudo mkdir /ceph-fs`
