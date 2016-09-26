@@ -253,7 +253,7 @@ and then mount it, running:
 `sudo ceph-fuse -m {monitor_hostname:6789} {mount_point_path}`
 
 
-Note 1: You can get the IP of one of the Ceph monitors:
+Note1: You can get the IP of one of the Ceph monitors:
 ```
 ceph mon stat
 ```
