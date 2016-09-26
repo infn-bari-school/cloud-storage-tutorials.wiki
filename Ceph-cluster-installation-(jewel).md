@@ -232,7 +232,7 @@ ceph-deploy rgw create node-0
 How many pools do you see now?
 
 
-## Test it!
+## Basic Usage
 Try to store one file into "data" pool (create it if it does not exist) using a command like this:
 
 `rados put {object-name} {file-path} --pool=data`
