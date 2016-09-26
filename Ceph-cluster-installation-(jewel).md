@@ -1,57 +1,68 @@
 # Ceph cluster installation (jewel)
 
 Requirements:
-4 nodes:
-- node-0: deploy,mon,mds, rgw
-- node-[1-3]: osd (device /dev/vdb) 
+3 nodes:
+- node-0: deploy,mon,mds, rgw   
+- node-[1-2]: osd (device /dev/vdb) 
 
-On each node   
-1. create the user `ceph-deploy`   
-2. edit the file /etc/hosts:  
+Note: node-0 will be called *admin node* in the following.
+
+## Preparation
+
+On *each* node   
+  
+- edit the file /etc/hosts:  
    
 
-    x.x.x.x node-1 
+    x.x.x.x node-0 
    
-    y.y.y.y node-2   
+    y.y.y.y node-1   
  
-    ....   
-   
-3. configure passwordless login for the user ceph-deploy
+    z.z.z.z node-2   
 
-On every cluster node create a "ceph" user and set to it a new password:
-
+- create the user `ceph-deploy` and set the password:
 `sudo useradd -d /home/ceph-deploy -m ceph-deploy`
-
 `sudo passwd ceph-deploy`
 
-To provide full privileges to the user, on every cluster node add the following to /etc/sudoers.d/ceph:
-
+- provide full privileges to the user adding the following line to /etc/sudoers.d/ceph:
 `echo "ceph-deploy ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ceph`
-
 And change permissions in this way:
-
 `sudo chmod 0440 /etc/sudoers.d/ceph`
 
-Configure your admin node with password-less SSH access to each node running Ceph daemons (leave the passphrase empty).
+On the *admin* node:
+   
+- configure your admin node with password-less SSH access to each node running Ceph daemons (leave the passphrase empty).
 On your admin node node01, become ceph user and generate the ssh key:
 ```
 # su - ceph-deploy
-$ /bin/bash
-$ ssh-keygen -t dsa
+$ ssh-keygen -t rsa
 ```
 
 You will have output like this:
 
 ```
 Generating public/private rsa key pair.
-Enter file in which to save the key (/home/ceph-deploy/.ssh/id_rsa):
+Enter file in which to save the key (/home/ceph-deploy/.ssh/id_rsa): 
 Created directory '/home/ceph-deploy/.ssh'.
-Enter passphrase (empty for no passphrase):
-Enter same passphrase again:
+Enter passphrase (empty for no passphrase): 
+Enter same passphrase again: 
 Your identification has been saved in /home/ceph-deploy/.ssh/id_rsa.
 Your public key has been saved in /home/ceph-deploy/.ssh/id_rsa.pub.
+The key fingerprint is:
+6a:c9:f5:26:c5:6d:35:70:b7:76:07:70:ac:97:78:a6 ceph-deploy@node-0
+The key's randomart image is:
++--[ RSA 2048]----+
+|            oo+ .|
+|             +.o.|
+|             oo+o|
+|         . .o.*.o|
+|        S o o=   |
+|     . + o .E    |
+|      = . o      |
+|     .   o       |
+|                 |
++-----------------+
 ```
-
 
 Copy the key to each cluster node and test the password-less access:
 
@@ -59,10 +70,11 @@ Copy the key to each cluster node and test the password-less access:
 
 `ssh-copy-id ceph-deploy@node-2`
 
-`ssh-copy-id ceph-deploy@node-3`
+In case the remote login via password is disabled, copy paste the content of the file `/home/ceph-deploy/.ssh/id_rsa.pub` that resides on the admin node into the file `/home/ceph-deploy/.ssh/authorized_keys` of the other nodes (you should create the .ssh dir). 
 
+## Start installation
 
-On the admin node:
+On the *admin* node:
 ```
 wget -q -O- 'https://download.ceph.com/keys/release.asc' | sudo apt-key add -
 echo deb http://download.ceph.com/debian-jewel/ $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/ceph.list
@@ -75,15 +87,15 @@ cd cluster-ceph
 ```
 
 ```
-ceph-deploy new <mon>
+ceph-deploy new node-0
 ```
 Add the following line in ceph.conf [global]:
 ```
-osd pool default size = 3
+osd pool default size = 2
 ```
 Install ceph:
 ```
-for i in {0..3}; do ceph-deploy install --release jewel node-$i; done
+ceph-deploy install --release jewel node-0 node-1 node-2
 ```
 
 Add the initial monitor(s) and gather the keys:
@@ -107,18 +119,45 @@ drwxr-xr-x 4 ceph-deploy ceph-deploy   4096 Sep 20 10:07 ../
 
 ```
 
+Check the disks that will be used for the OSDs:
 ```
-for i in {1..3}; do ceph-deploy disk list node-$i; done
-for i in {1..3}; do ceph-deploy osd create node-$i:vdb; done
+ceph-deploy disk list node-1
+ceph-deploy disk list node-2
+```
+Create the OSDs on node-1 and node-2 (vdb device):
+```
+ceph-deploy osd create node-1:vdb
+ceph-deploy osd create node-2:vdb
 ```
 
+
+Use ceph-deploy to copy the configuration file and admin key to your admin node and your Ceph Nodes so that you can use the ceph CLI without having to specify the monitor address and ceph.client.admin.keyring each time you execute a command:
 ```
-for i in {0..3}; do ceph-deploy admin node-$i; done
+ceph-deploy admin node-0 node-1 node-2
 ```
 
 Ensure that you have the correct permissions for the ceph.client.admin.keyring.
 ```
 sudo chmod +r /etc/ceph/ceph.client.admin.keyring
+```
+
+Now you can check the status of your cluster using the following command:
+```
+ceph -s
+```
+
+The output should look like this:
+```
+ceph-deploy@node-0:~/cluster-ceph$ ceph -s
+    cluster 0e294b8e-a614-4b35-b5c0-aa2c5f4ee974
+     health HEALTH_OK
+     monmap e1: 1 mons at {node-0=90.147.102.32:6789/0}
+            election epoch 3, quorum 0 node-0
+     osdmap e9: 2 osds: 2 up, 2 in
+            flags sortbitwise
+      pgmap v70: 64 pgs, 1 pools, 0 bytes data, 0 objects
+            69456 kB used, 51105 MB / 51172 MB avail
+                  64 active+clean
 ```
 
 Add the RADOS GW:
