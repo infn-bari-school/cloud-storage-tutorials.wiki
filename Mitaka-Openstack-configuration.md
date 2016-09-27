@@ -1,4 +1,4 @@
-# Openstack configuration
+# Mitaka Openstack configuration
 
 ## Configure clients:
 
@@ -6,13 +6,13 @@ Install the key and the repo:
 
 ```
 wget -q -O- 'https://download.ceph.com/keys/release.asc' | sudo apt-key add -
-echo deb http://download.ceph.com/debian-infernalis/ $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/ceph.list
+echo deb http://download.ceph.com/debian-jewel/ $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/ceph.list
 sudo apt-get update
 ```
 
 on the `glance-api` node:
 ```
-apt-get install python-rbd
+sudo apt-get install python-rbd
 ```
 
 on the On the `nova-compute`, `cinder-backup` and on the `cinder-volume` node: 
@@ -24,11 +24,12 @@ On the nodes running glance-api, cinder-volume, nova-compute copy the ceph.conf 
 
 ### Create pools and Setup Ceph Client Authentication:
 
+From one of the ceph cluster nodes run the following commands:
 ```
-ceph osd pool create volumes 128
-ceph osd pool create images 128
-ceph osd pool create backups 128
-ceph osd pool create vms 128
+ceph osd pool create volumes <pg_num>
+ceph osd pool create images <pg_num>
+ceph osd pool create backups <pg_num>
+ceph osd pool create vms <pg_num>
 ```
 
 ```
@@ -50,7 +51,13 @@ sudo chown glance:glance /etc/ceph/ceph.client.glance.keyring
 
 ## Enable RBD backend for Cinder:
 
-On the `nova-compute` nodes you need to store the secret key of the client.cinder user in libvirt:
+Nodes running nova-compute need the keyring file for the nova-compute process:
+
+```
+ceph auth get-or-create client.cinder | ssh {your-nova-compute-server} sudo tee /etc/ceph/ceph.client.cinder.keyring
+```
+
+Moreover the `nova-compute` nodes need to store the secret key of the client.cinder user in libvirt:
 ```
 ceph auth get-key client.cinder |  tee client.cinder.key
 ```
@@ -68,9 +75,66 @@ cat > secret.xml <<EOF
   </usage>
 </secret>
 EOF
+
 sudo virsh secret-define --file secret.xml
-Secret 457eb676-33da-42ec-9a8c-9293d545c337 created
+
 sudo virsh secret-set-value --secret 457eb676-33da-42ec-9a8c-9293d545c337 --base64 $(cat client.cinder.key)
+```
+
+## Configure Glance
+
+Edit `/etc/glance/glance-api.conf`:
+
+```
+[DEFAULT]
+...
+...
+[glance_store]
+default_store = rbd
+stores = rbd
+rbd_store_pool = images
+rbd_store_user = glance
+rbd_store_ceph_conf = /etc/ceph/ceph.conf
+rbd_store_chunk_size = 8
+```
+Using crudini:
+```
+crudini --set /etc/glance/glance-api.conf glance_store default_store rbd
+crudini --set /etc/glance/glance-api.conf glance_store stores rbd
+crudini --set /etc/glance/glance-api.conf glance_store rbd_store_pool images
+crudini --set /etc/glance/glance-api.conf glance_store rbd_store_user glance
+crudini --set /etc/glance/glance-api.conf glance_store rbd_store_ceph_conf /etc/ceph/ceph.conf
+crudini --set /etc/glance/glance-api.conf glance_store rbd_store_chunk_size 8
+```
+
+If you want to enable copy-on-write cloning of images, also add under the [DEFAULT] section:
+```
+show_image_direct_url = True
+```
+
+using crudini:
+```
+crudini --set /etc/glance/glance-api.conf DEFAULT show_image_direct_url True
+```
+
+Disable the Glance cache management to avoid images getting cached under /var/lib/glance/image-cache/, assuming your configuration file has flavor = keystone+cachemanagement:
+```
+[paste_deploy]
+flavor = keystone
+```
+
+Recommended properties for glance images:
+```
+hw_scsi_model=virtio-scsi: add the virtio-scsi controller and get better performance and support for discard operation
+hw_disk_bus=scsi: connect every cinder block devices to that controller
+hw_qemu_guest_agent=yes: enable the QEMU guest agent
+os_require_quiesce=yes: send fs-freeze/thaw calls through the QEMU guest agent
+```
+
+Finally restart glance:
+```
+service glance-api restart
+service glance-registry restart
 ```
 
 ### CONFIGURING NOVA TO ATTACH CEPH RBD BLOCK DEVICE
@@ -155,47 +219,3 @@ crudini --set /etc/nova/nova.conf libvirt hw_disk_discard unmap
 crudini --set /etc/nova/nova.conf libvirt live_migration_flag "VIR_MIGRATE_UNDEFINE_SOURCE,VIR_MIGRATE_PEER2PEER,VIR_MIGRATE_LIVE,VIR_MIGRATE_PERSIST_DEST,VIR_MIGRATE_TUNNELLED"
 ```
 
-## Configure Glance
-
-Edit `/etc/glance/glance-api.conf`:
-
-```
-[DEFAULT]
-...
-default_store = rbd
-...
-[glance_store]
-stores = rbd
-rbd_store_pool = images
-rbd_store_user = glance
-rbd_store_ceph_conf = /etc/ceph/ceph.conf
-rbd_store_chunk_size = 8
-```
-Using crudini:
-```
-crudini --set /etc/glance/glance-api.conf glance_store default_store rbd
-crudini --set /etc/glance/glance-api.conf glance_store stores rbd
-crudini --set /etc/glance/glance-api.conf glance_store rbd_store_pool images
-crudini --set /etc/glance/glance-api.conf glance_store rbd_store_user glance
-crudini --set /etc/glance/glance-api.conf glance_store rbd_store_ceph_conf /etc/ceph/ceph.conf
-crudini --set /etc/glance/glance-api.conf glance_store rbd_store_chunk_size 8
-```
-
-If you want to enable copy-on-write cloning of images, also add under the [DEFAULT] section:
-```
-show_image_direct_url = True
-```
-
-Disable the Glance cache management to avoid images getting cached under /var/lib/glance/image-cache/, assuming your configuration file has flavor = keystone+cachemanagement:
-```
-[paste_deploy]
-flavor = keystone
-```
-
-Recommended properties for glance images:
-```
-hw_scsi_model=virtio-scsi: add the virtio-scsi controller and get better performance and support for discard operation
-hw_disk_bus=scsi: connect every cinder block devices to that controller
-hw_qemu_guest_agent=yes: enable the QEMU guest agent
-os_require_quiesce=yes: send fs-freeze/thaw calls through the QEMU guest agent
-```
