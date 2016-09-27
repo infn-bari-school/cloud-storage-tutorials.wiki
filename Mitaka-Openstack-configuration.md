@@ -137,18 +137,6 @@ service glance-api restart
 service glance-registry restart
 ```
 
-### CONFIGURING NOVA TO ATTACH CEPH RBD BLOCK DEVICE
-
-On every compute node, edit /etc/nova/nova.conf and add the following lines in the `[DEFAULT]` section:
-```
-rbd_user=cinder
-rbd_secret_uuid=457eb676-33da-42ec-9a8c-9293d545c337
-```
-
-Restart nova-compute:
-```
-service nova-compute restart 
-```
 
 ### CONFIGURING CINDER
 
@@ -184,6 +172,21 @@ crudini --set /etc/cinder/cinder.conf rbddriver rbd_user cinder
 crudini --set /etc/cinder/cinder.conf rbddriver rbd_secret_uuid 457eb676-33da-42ec-9a8c-9293d545c337
 ```
 
+Restart cinder:
+```
+service cinder-api restart
+service cinder-scheduler restart
+service cinder-volume restart 
+```
+
+### CONFIGURING NOVA TO ATTACH CEPH RBD BLOCK DEVICE
+
+On every compute node, edit /etc/nova/nova.conf and add the following lines in the `[DEFAULT]` section:
+```
+rbd_user=cinder
+rbd_secret_uuid=457eb676-33da-42ec-9a8c-9293d545c337
+```
+
 ## Enable RBD backend for Nova:
 
 In order to boot all the virtual machines directly into Ceph, you must configure the ephemeral backend for Nova.
@@ -200,9 +203,19 @@ disk_cachemodes="network=writeback"
 hw_disk_discard = unmap # enable discard support
 live_migration_flag= "VIR_MIGRATE_UNDEFINE_SOURCE,VIR_MIGRATE_PEER2PEER,VIR_MIGRATE_LIVE,VIR_MIGRATE_PERSIST_DEST,VIR_MIGRATE_TUNNELLED"
 ```
+
+It is also a good practice to disable file injection. While booting an instance, Nova usually attempts to open the rootfs of the virtual machine. Then, Nova injects values such as password, ssh keys etc. directly into the filesystem. However, it is better to rely on the metadata service and cloud-init.
+Aad the following under the `[libvirt]` section:
+
+```
+inject_password = false
+inject_key = false
+inject_partition = -2
+```
+
 Using crudini:
 ```
-export RBD_SECRET_UUID=
+export RBD_SECRET_UUID=<>
 crudini --set /etc/nova/nova.conf libvirt images_type rbd
 crudini --set /etc/nova/nova.conf libvirt images_rbd_pool vms
 crudini --set /etc/nova/nova.conf libvirt images_rbd_ceph_conf /etc/ceph/ceph.conf
@@ -219,3 +232,7 @@ crudini --set /etc/nova/nova.conf libvirt hw_disk_discard unmap
 crudini --set /etc/nova/nova.conf libvirt live_migration_flag "VIR_MIGRATE_UNDEFINE_SOURCE,VIR_MIGRATE_PEER2PEER,VIR_MIGRATE_LIVE,VIR_MIGRATE_PERSIST_DEST,VIR_MIGRATE_TUNNELLED"
 ```
 
+Restart nova-compute:
+```
+service nova-compute restart 
+```
