@@ -37,11 +37,15 @@ On *each* node
     w.w.w.w ceph-node3-$GN   
 ```
 - create the user `ceph-deploy` and set the password:
-`sudo useradd -d /home/ceph-deploy -m ceph-deploy`
-`sudo passwd ceph-deploy`
+```
+sudo useradd -d /home/ceph-deploy -m ceph-deploy
+sudo passwd ceph-deploy
+```
 
 - provide full privileges to the user adding the following line to /etc/sudoers.d/ceph:
 `echo "ceph-deploy ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ceph`
+`echo "Defaults:ceph-deploy !requiretty" | sudo tee -a /etc/sudoers.d/ceph`
+
 And change permissions in this way:
 `sudo chmod 0440 /etc/sudoers.d/ceph`
 
@@ -90,20 +94,42 @@ Copy the key to each cluster node and test the password-less access:
 
 In case the remote login via password is disabled, copy paste the content of the file `/home/ceph-deploy/.ssh/id_rsa.pub` that resides on the admin node into the file `/home/ceph-deploy/.ssh/authorized_keys` of the other nodes (you should create the .ssh dir). 
 
+Set SELinux to Permissive:
+```
+sudo setenforce 0
+```
+
 ## Start installation
 
 On the *admin* node:
 ```
-wget -q -O- 'https://download.ceph.com/keys/release.asc' | sudo apt-key add -
-echo deb http://download.ceph.com/debian-jewel/ $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/ceph.list
-sudo apt-get -qqy update && sudo apt-get install -qqy ntp ceph-deploy
+sudo yum install -y yum-utils && sudo yum-config-manager --add-repo https://dl.fedoraproject.org/pub/epel/7/x86_64/ && sudo yum install --nogpgcheck -y epel-release && sudo rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-EPEL-7 && sudo rm /etc/yum.repos.d/dl.fedoraproject.org*
 ```
 
+Create the file `/etc/yum.repos.d/ceph.repo`:
+```
+[Ceph-noarch]
+name=Ceph noarch packages
+baseurl=http://download.ceph.com/rpm-jewel/el7/noarch
+enabled=1
+gpgcheck=1
+type=rpm-md
+gpgkey=https://download.ceph.com/keys/release.asc
+priority=1
+
+```
+Update your repository and install ceph-deploy:
+```
+sudo yum update && sudo yum install ceph-deploy
+```
+
+Create a directory on your admin node node for maintaining the configuration files and keys 
 ```
 mkdir cluster-ceph
 cd cluster-ceph
 ```
 
+Create the cluster:
 ```
 ceph-deploy new ceph-adm-$GN
 ```
