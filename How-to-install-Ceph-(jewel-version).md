@@ -26,7 +26,7 @@ In the following sections, the variable GN refers to the group number.
 On *each* node   
   
 - (skip this step if the nodes are registered in DNS) edit the file /etc/hosts:  
-   
+```   
 
     x.x.x.x ceph-adm-$GN 
    
@@ -35,7 +35,7 @@ On *each* node
     z.z.z.z ceph-node2-$GN
 
     w.w.w.w ceph-node3-$GN   
-
+```
 - create the user `ceph-deploy` and set the password:
 `sudo useradd -d /home/ceph-deploy -m ceph-deploy`
 `sudo passwd ceph-deploy`
