@@ -123,16 +123,16 @@ ceph-deploy mon create-initial
 
 ```
 ceph-deploy@ceph-adm-0:~/cluster-ceph$ ll
-total 224
-drwxrwxr-x 2 ceph-deploy ceph-deploy   4096 Sep 20 10:32 ./
-drwxr-xr-x 4 ceph-deploy ceph-deploy   4096 Sep 20 10:07 ../
--rw------- 1 ceph-deploy ceph-deploy     71 Sep 20 10:32 ceph.bootstrap-mds.keyring
--rw------- 1 ceph-deploy ceph-deploy     71 Sep 20 10:32 ceph.bootstrap-osd.keyring
--rw------- 1 ceph-deploy ceph-deploy     71 Sep 20 10:32 ceph.bootstrap-rgw.keyring
--rw------- 1 ceph-deploy ceph-deploy     63 Sep 20 10:32 ceph.client.admin.keyring
--rw-rw-r-- 1 ceph-deploy ceph-deploy    221 Sep 20 10:07 ceph.conf
--rw-rw-r-- 1 ceph-deploy ceph-deploy 186292 Sep 20 10:32 ceph-deploy-ceph.log
--rw------- 1 ceph-deploy ceph-deploy     73 Sep 20 10:05 ceph.mon.keyring
+total 204
+drwxrwxr-x 2 ceph-deploy ceph-deploy   4096 Sep 28 09:44 ./
+drwxr-xr-x 4 ceph-deploy ceph-deploy   4096 Sep 28 09:20 ../
+-rw------- 1 ceph-deploy ceph-deploy     71 Sep 28 09:44 ceph.bootstrap-mds.keyring
+-rw------- 1 ceph-deploy ceph-deploy     71 Sep 28 09:44 ceph.bootstrap-osd.keyring
+-rw------- 1 ceph-deploy ceph-deploy     71 Sep 28 09:44 ceph.bootstrap-rgw.keyring
+-rw------- 1 ceph-deploy ceph-deploy     63 Sep 28 09:44 ceph.client.admin.keyring
+-rw-rw-r-- 1 ceph-deploy ceph-deploy    227 Sep 28 09:20 ceph.conf
+-rw-rw-r-- 1 ceph-deploy ceph-deploy 164928 Sep 28 09:44 ceph-deploy-ceph.log
+-rw------- 1 ceph-deploy ceph-deploy     73 Sep 28 09:19 ceph.mon.keyring
 -rw-r--r-- 1 root        root          1645 Oct 15  2015 release.asc
 
 ```
@@ -165,16 +165,17 @@ ceph -s
 
 The output should look like this:
 ```
-ceph-deploy@ceph-admin-0:~/cluster-ceph$ ceph -s
-    cluster 0e294b8e-a614-4b35-b5c0-aa2c5f4ee974
+ceph-deploy@ceph-adm-0:~/cluster-ceph$ ceph -s
+    cluster 72766f71-c301-4352-8389-2fdfdee8333a
      health HEALTH_OK
-     monmap e1: 1 mons at {node-0=90.147.102.32:6789/0}
-            election epoch 3, quorum 0 node-0
-     osdmap e9: 2 osds: 2 up, 2 in
+     monmap e1: 1 mons at {ceph-adm-0=90.147.102.33:6789/0}
+            election epoch 3, quorum 0 ceph-adm-0
+     osdmap e14: 3 osds: 3 up, 3 in
             flags sortbitwise
-      pgmap v70: 64 pgs, 1 pools, 0 bytes data, 0 objects
-            69456 kB used, 51105 MB / 51172 MB avail
+      pgmap v46: 64 pgs, 1 pools, 0 bytes data, 0 objects
+            100 MB used, 76658 MB / 76759 MB avail
                   64 active+clean
+
 ```
 
 Check the cluster's hierarchy:
@@ -184,13 +185,15 @@ ceph osd tree
 
 Example output:
 ```
-ceph-deploy@node-0:~/cluster-ceph$ ceph osd tree
-ID WEIGHT  TYPE NAME       UP/DOWN REWEIGHT PRIMARY-AFFINITY 
--1 0.04880 root default                                      
--2 0.02440     host node-1                                   
- 0 0.02440         osd.0        up  1.00000          1.00000 
--3 0.02440     host node-2                                   
- 1 0.02440         osd.1        up  1.00000          1.00000 
+ceph-deploy@ceph-adm-0:~/cluster-ceph$ ceph osd tree
+ID WEIGHT  TYPE NAME             UP/DOWN REWEIGHT PRIMARY-AFFINITY 
+-1 0.07320 root default                                            
+-2 0.02440     host ceph-node1-0                                   
+ 0 0.02440         osd.0              up  1.00000          1.00000 
+-3 0.02440     host ceph-node2-0                                   
+ 1 0.02440         osd.1              up  1.00000          1.00000 
+-4 0.02440     host ceph-node3-0                                   
+ 2 0.02440         osd.2              up  1.00000          1.00000 
 ```
 
 Get information about the pools:
@@ -200,7 +203,7 @@ ceph osd dump |grep pool
 
 Example output:
 ```
-pool 0 'rbd' replicated size 2 min_size 1 crush_ruleset 0 object_hash rjenkins pg_num 64 pgp_num 64 last_change 1 flags hashpspool stripe_width 0
+pool 0 'rbd' replicated size 3 min_size 2 crush_ruleset 0 object_hash rjenkins pg_num 64 pgp_num 64 last_change 1 flags hashpspool stripe_width 0
 ```
 
 Add the metadata server:
@@ -215,7 +218,7 @@ ceph mds stat
 
 You should see something like that:
 ```
-ceph-deploy@node-0:~/cluster-ceph$ ceph mds stat
+ceph-deploy@ceph-adm-0:~/cluster-ceph$ ceph mds stat
 e2:, 1 up:standby
 ```
 
@@ -237,17 +240,14 @@ ceph mds stat
 
 You will see the mds in active state like this:
 ```
-ceph-deploy@node-0:~/cluster-ceph$ ceph mds stat
-e4: 1/1/1 up {0=node-0=up:active}
+ceph-deploy@ceph-adm-0:~/cluster-ceph$ ceph mds stat
+e5: 1/1/1 up {0=ceph-adm-0=up:active}
 ```
 
 Add the RADOS GW:
 ```
 ceph-deploy rgw create ceph-adm-$GN
 ```
-
-How many pools do you see now?
-
 
 ## Basic Usage
 
