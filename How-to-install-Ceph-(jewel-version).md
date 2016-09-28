@@ -1,24 +1,38 @@
 # Ceph cluster installation (jewel)
 
-Requirements:
-3 nodes:
-- node-0: deploy,mon,mds, rgw   
-- node-[1-2]: osd (device /dev/vdb) 
+This tutorial has been prepared for the course "Cloud Storage Solutions" organized by INFN-BARI.
+Participants are divided in groups of 2 persons. 
 
-Note: node-0 will be called *admin node* in the following.
+
+### Setup:
+
+Each group can access 4 nodes:
+
+- 1 *admin* node: deploy, mon, mds, rgw   
+- 3 *osd* nodes 
+
+The hostnames of the nodes include the group number, e.g. participants of `group 1` will use the following nodes:
+- ceph-admin-1
+- ceph-node1-1
+- ceph-node2-1
+- ceph-node3-1
+
+In the following sections, the variable GN refers to the group number.  
 
 ## Preparation
 
 On *each* node   
   
-- edit the file /etc/hosts:  
+- (skip this step if the nodes are registered in DNS) edit the file /etc/hosts:  
    
 
-    x.x.x.x node-0 
+    x.x.x.x ceph-admin-$GN 
    
-    y.y.y.y node-1   
+    y.y.y.y ceph-node1-$GN
  
-    z.z.z.z node-2   
+    z.z.z.z ceph-node2-$GN
+
+    w.w.w.w ceph-node3-$GN   
 
 - create the user `ceph-deploy` and set the password:
 `sudo useradd -d /home/ceph-deploy -m ceph-deploy`
@@ -66,9 +80,11 @@ The key's randomart image is:
 
 Copy the key to each cluster node and test the password-less access:
 
-`ssh-copy-id ceph-deploy@node-1`
+`ssh-copy-id ceph-deploy@ceph-node1-$GN`
 
-`ssh-copy-id ceph-deploy@node-2`
+`ssh-copy-id ceph-deploy@ceph-node2-$GN`
+
+`ssh-copy-id ceph-deploy@ceph-node3-$GN`
 
 In case the remote login via password is disabled, copy paste the content of the file `/home/ceph-deploy/.ssh/id_rsa.pub` that resides on the admin node into the file `/home/ceph-deploy/.ssh/authorized_keys` of the other nodes (you should create the .ssh dir). 
 
@@ -87,15 +103,15 @@ cd cluster-ceph
 ```
 
 ```
-ceph-deploy new node-0
+ceph-deploy new ceph-admin-$GN
 ```
 Add the following line in ceph.conf [global]:
 ```
-osd pool default size = 2
+osd pool default size = 3
 ```
 Install ceph:
 ```
-ceph-deploy install --release jewel node-0 node-1 node-2
+ceph-deploy install --release jewel ceph-admin-$GN ceph-node1-$GN ceph-node2-$GN ceph-node3-$GN
 ```
 
 Add the initial monitor(s) and gather the keys:
@@ -104,7 +120,7 @@ ceph-deploy mon create-initial
 ```
 
 ```
-ceph-deploy@node0:~/cluster-ceph$ ll
+ceph-deploy@ceph-admin-0:~/cluster-ceph$ ll
 total 224
 drwxrwxr-x 2 ceph-deploy ceph-deploy   4096 Sep 20 10:32 ./
 drwxr-xr-x 4 ceph-deploy ceph-deploy   4096 Sep 20 10:07 ../
@@ -121,19 +137,18 @@ drwxr-xr-x 4 ceph-deploy ceph-deploy   4096 Sep 20 10:07 ../
 
 Check the disks that will be used for the OSDs:
 ```
-ceph-deploy disk list node-1
-ceph-deploy disk list node-2
+ceph-deploy disk list ceph-node1-$GN
+ceph-deploy disk list ceph-node2-$GN
+ceph-deploy disk list ceph-node3-$GN
 ```
-Create the OSDs on node-1 and node-2 (vdb device):
+Create the OSDs on ceph-node1, ceph-node2 and ceph-node3 (vdb device):
 ```
-ceph-deploy osd create node-1:vdb
-ceph-deploy osd create node-2:vdb
+ceph-deploy osd create ceph-node1-$GN:vdb ceph-node2-$GN:vdb ceph-node3-$GN:vdb 
 ```
-
 
 Use ceph-deploy to copy the configuration file and admin key to your admin node and your Ceph Nodes so that you can use the ceph CLI without having to specify the monitor address and ceph.client.admin.keyring each time you execute a command:
 ```
-ceph-deploy admin node-0 node-1 node-2
+ceph-deploy admin ceph-admin-$GN ceph-node1-$GN ceph-node2-$GN ceph-node3-$GN
 ```
 
 Ensure that you have the correct permissions for the ceph.client.admin.keyring.
@@ -148,7 +163,7 @@ ceph -s
 
 The output should look like this:
 ```
-ceph-deploy@node-0:~/cluster-ceph$ ceph -s
+ceph-deploy@ceph-admin-0:~/cluster-ceph$ ceph -s
     cluster 0e294b8e-a614-4b35-b5c0-aa2c5f4ee974
      health HEALTH_OK
      monmap e1: 1 mons at {node-0=90.147.102.32:6789/0}
@@ -188,7 +203,7 @@ pool 0 'rbd' replicated size 2 min_size 1 crush_ruleset 0 object_hash rjenkins p
 
 Add the metadata server:
 ```
-ceph-deploy mds create node-0
+ceph-deploy mds create ceph-admin-$GN
 ```
 
 Check the mds status:
@@ -226,7 +241,7 @@ e4: 1/1/1 up {0=node-0=up:active}
 
 Add the RADOS GW:
 ```
-ceph-deploy rgw create node-0
+ceph-deploy rgw create ceph-admin-$GN
 ```
 
 How many pools do you see now?
