@@ -12,7 +12,7 @@ Each group can access 4 nodes:
 - 3 *osd* nodes 
 
 The hostnames of the nodes include the group number, e.g. participants of `group 1` will use the following nodes:
-- ceph-admin-1
+- ceph-adm-1
 - ceph-node1-1
 - ceph-node2-1
 - ceph-node3-1
@@ -26,7 +26,7 @@ On *each* node
 - (skip this step if the nodes are registered in DNS) edit the file /etc/hosts:  
    
 
-    x.x.x.x ceph-admin-$GN 
+    x.x.x.x ceph-adm-$GN 
    
     y.y.y.y ceph-node1-$GN
  
@@ -103,7 +103,7 @@ cd cluster-ceph
 ```
 
 ```
-ceph-deploy new ceph-admin-$GN
+ceph-deploy new ceph-adm-$GN
 ```
 Add the following line in ceph.conf [global]:
 ```
@@ -111,7 +111,7 @@ osd pool default size = 3
 ```
 Install ceph:
 ```
-ceph-deploy install --release jewel ceph-admin-$GN ceph-node1-$GN ceph-node2-$GN ceph-node3-$GN
+ceph-deploy install --release jewel ceph-adm-$GN ceph-node1-$GN ceph-node2-$GN ceph-node3-$GN
 ```
 
 Add the initial monitor(s) and gather the keys:
@@ -120,7 +120,7 @@ ceph-deploy mon create-initial
 ```
 
 ```
-ceph-deploy@ceph-admin-0:~/cluster-ceph$ ll
+ceph-deploy@ceph-adm-0:~/cluster-ceph$ ll
 total 224
 drwxrwxr-x 2 ceph-deploy ceph-deploy   4096 Sep 20 10:32 ./
 drwxr-xr-x 4 ceph-deploy ceph-deploy   4096 Sep 20 10:07 ../
@@ -148,7 +148,7 @@ ceph-deploy osd create ceph-node1-$GN:vdb ceph-node2-$GN:vdb ceph-node3-$GN:vdb
 
 Use ceph-deploy to copy the configuration file and admin key to your admin node and your Ceph Nodes so that you can use the ceph CLI without having to specify the monitor address and ceph.client.admin.keyring each time you execute a command:
 ```
-ceph-deploy admin ceph-admin-$GN ceph-node1-$GN ceph-node2-$GN ceph-node3-$GN
+ceph-deploy admin ceph-adm-$GN ceph-node1-$GN ceph-node2-$GN ceph-node3-$GN
 ```
 
 Ensure that you have the correct permissions for the ceph.client.admin.keyring.
@@ -203,7 +203,7 @@ pool 0 'rbd' replicated size 2 min_size 1 crush_ruleset 0 object_hash rjenkins p
 
 Add the metadata server:
 ```
-ceph-deploy mds create ceph-admin-$GN
+ceph-deploy mds create ceph-adm-$GN
 ```
 
 Check the mds status:
@@ -241,7 +241,7 @@ e4: 1/1/1 up {0=node-0=up:active}
 
 Add the RADOS GW:
 ```
-ceph-deploy rgw create ceph-admin-$GN
+ceph-deploy rgw create ceph-adm-$GN
 ```
 
 How many pools do you see now?
