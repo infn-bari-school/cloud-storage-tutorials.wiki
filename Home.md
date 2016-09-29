@@ -1,1 +1,1 @@
-Welcome to the ceph wiki!
+Welcome to the Cloud Storage Tutorials wiki!
