@@ -1,6 +1,6 @@
 # Ceph cluster installation (jewel)
 
-This tutorial has been prepared for the course "Cloud Storage Solutions" organized by INFN-BARI.
+This tutorial has been prepared for the course "Cloud Storage Solutions" organized by INFN.
 Participants are divided in groups of 2 persons. 
 
 
@@ -37,10 +37,12 @@ On *each* node
     w.w.w.w ceph-node3-$GN   
 ```
 - create the user `ceph-deploy` and set the password:
+
 `sudo useradd -d /home/ceph-deploy -m ceph-deploy`
 `sudo passwd ceph-deploy`
 
 - provide full privileges to the user adding the following line to /etc/sudoers.d/ceph:
+
 `echo "ceph-deploy ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ceph`
 And change permissions in this way:
 `sudo chmod 0440 /etc/sudoers.d/ceph`
