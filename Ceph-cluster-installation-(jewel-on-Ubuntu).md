@@ -42,10 +42,14 @@ sudo useradd -d /home/ceph-deploy -m ceph-deploy
 sudo passwd ceph-deploy`
 ```
 - provide full privileges to the user adding the following line to /etc/sudoers.d/ceph:
+```
+echo "ceph-deploy ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ceph
+```
 
-`echo "ceph-deploy ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ceph`
 And change permissions in this way:
-`sudo chmod 0440 /etc/sudoers.d/ceph`
+```
+sudo chmod 0440 /etc/sudoers.d/ceph
+```
 
 On the *admin* node:
    
