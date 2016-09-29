@@ -37,10 +37,10 @@ On *each* node
     w.w.w.w ceph-node3-$GN   
 ```
 - create the user `ceph-deploy` and set the password:
-
-`sudo useradd -d /home/ceph-deploy -m ceph-deploy`
-`sudo passwd ceph-deploy`
-
+```
+sudo useradd -d /home/ceph-deploy -m ceph-deploy
+sudo passwd ceph-deploy`
+```
 - provide full privileges to the user adding the following line to /etc/sudoers.d/ceph:
 
 `echo "ceph-deploy ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ceph`
