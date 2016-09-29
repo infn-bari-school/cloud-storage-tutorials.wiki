@@ -71,19 +71,19 @@ Enter same passphrase again:
 Your identification has been saved in /home/ceph-deploy/.ssh/id_rsa.
 Your public key has been saved in /home/ceph-deploy/.ssh/id_rsa.pub.
 The key fingerprint is:
-6a:c9:f5:26:c5:6d:35:70:b7:76:07:70:ac:97:78:a6 ceph-deploy@node-0
+SHA256:VKLZ4+bDjm07NuCtvyoHUItSE8tw9DFptYhXD3dkWrk ceph-deploy@ceph-adm-0
 The key's randomart image is:
-+--[ RSA 2048]----+
-|            oo+ .|
-|             +.o.|
-|             oo+o|
-|         . .o.*.o|
-|        S o o=   |
-|     . + o .E    |
-|      = . o      |
-|     .   o       |
-|                 |
-+-----------------+
++---[RSA 2048]----+
+|..+.oo+ o.*.     |
+| +o++= O B.      |
+| .+=+.+ *  .     |
+|. o..  o .E      |
+| . .    S        |
+|    . .+         |
+|     o o+        |
+|    . o+*.       |
+|     o+**=       |
++----[SHA256]-----+
 ```
 
 Copy the key to each cluster node and test the password-less access:
