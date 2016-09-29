@@ -96,6 +96,11 @@ Copy the key to each cluster node and test the password-less access:
 
 In case the remote login via password is disabled, copy paste the content of the file `/home/ceph-deploy/.ssh/id_rsa.pub` that resides on the admin node into the file `/home/ceph-deploy/.ssh/authorized_keys` of the other nodes (you should create the .ssh dir). 
 
+*Note*: Please note that Ubuntu 16.04.1 LTS isn't shipped with Python2.7. In order to install ceph using the tool `ceph-deploy` ensure that python2 is installed on all the nodes:
+```
+# sudo apt-get install -y python
+```
+
 ## Start installation
 
 On the *admin* node:
