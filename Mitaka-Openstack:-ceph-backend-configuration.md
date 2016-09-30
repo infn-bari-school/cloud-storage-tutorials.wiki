@@ -1,5 +1,7 @@
 # Mitaka Openstack configuration
 
+Tutorial Goal: learn how to configure Glance, Nova and Cinder to use Ceph RBD as storage backend.
+
 ## Configure clients:
 
 Install the key and the repo:
