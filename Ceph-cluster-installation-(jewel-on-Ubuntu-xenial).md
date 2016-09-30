@@ -278,6 +278,27 @@ Start/Stop of an osd:
 systemctl [start|stop] ceph-osd@12      # start/stop osd.12
 ```
 
+### Pools
+
+List pools:
+```
+ceph osd lspools
+```
+
+Show pool’s utilization statistics, execute:
+```
+rados df
+```
+
+Set a value to a pool:
+```
+ceph osd pool set {pool-name} {key} {value}
+```
+Example: change the replica factor for pool <data>
+```
+ceph osd pool set data size 2
+```
+
 
 ## Basic Usage
 
