@@ -261,6 +261,24 @@ Add the RADOS GW:
 ceph-deploy rgw create ceph-adm-$GN
 ```
 
+## Operating the cluster
+
+To start all daemons:
+```
+systemctl start ceph.target 
+```
+
+Check the status of an osd:
+```
+systemctl status ceph-osd@12      # check status of osd.12
+```
+
+Start/Stop of an osd:
+```
+systemctl [start|stop] ceph-osd@12      # start/stop osd.12
+```
+
+
 ## Basic Usage
 
 ## RADOS
