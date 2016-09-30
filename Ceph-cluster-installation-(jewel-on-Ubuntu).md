@@ -250,7 +250,7 @@ Once a filesystem has been created, the MDS will be able to enter an active stat
 ceph mds stat
 ```
 
-You will see the mds in active state like this:
+You will see the mds in creating state and then in active state like this:
 ```
 ceph-deploy@ceph-adm-0:~/cluster-ceph$ ceph mds stat
 e5: 1/1/1 up {0=ceph-adm-0=up:active}
