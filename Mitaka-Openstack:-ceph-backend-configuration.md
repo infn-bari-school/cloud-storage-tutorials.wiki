@@ -36,7 +36,7 @@ ceph osd pool create vms <pg_num>
 ```
 
 ```
-ceph auth get-or-create client.cinder mon 'allow r' osd 'allow class-read object_prefix rbd_children, allow rwx pool=volumes, allow rwx pool=vms, allow rx pool=images'
+ceph auth get-or-create client.cinder mon 'allow r' osd 'allow class-read object_prefix rbd_children, allow rwx pool=volumes, allow rwx pool=vms, allow rwx pool=images'
 ceph auth get-or-create client.glance mon 'allow r' osd 'allow class-read object_prefix rbd_children, allow rwx pool=images'
 ceph auth get-or-create client.cinder-backup mon 'allow r' osd 'allow class-read object_prefix rbd_children, allow rwx pool=backups'
 ```
@@ -311,4 +311,23 @@ rbd image '30641cb1-4c5d-4443-a458-a6e55bd0ffde_disk':
 ```
 Note the copy-on-write cloning of the image.
 
+### Instance snapshotting
+
+Enable *live* snapshot editing /etc/nova/nova.conf:
+```
+[workarounds]
+disable_libvirt_livesnapshot = True
+```
+then restart `nova-api`:
+```
+service nova-api restart
+```
+
+---
+
+Note: 
+The Mitaka snapshot fails using kernel 3.1x with the following message: 
+```
+2016-09-30 22:28:41.106 29772 ERROR oslo_messaging.rpc.dispatcher libvirtError: internal error: unable to execute QEMU command 'migrate': Migration disabled: failed to allocate shared memory
+```
 
