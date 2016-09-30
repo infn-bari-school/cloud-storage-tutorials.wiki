@@ -347,7 +347,6 @@ Now let's map and mount the block device
 ```
 sudo rbd map testimg
 ```
-
 ---
 Note: Ceph Jewel, by default, creates new RBD images using features currently *unsupported* by krbd. You can disable these features on an existing image using the 'rbd feature disable' command or you can revert to pre-Jewel features for all new images by adding `rbd default features = 1` in your Ceph configuration file.
 ---
@@ -389,10 +388,14 @@ NAME     PROVISIONED   USED
 testimg        1024M 65536k 
 ```
 
+Create a snapshot:
+
 ```
 rbd snap create rbd/testimg@snap1
 ```
 
+Check:
+```
 root@ceph-adm-0:~# rbd ls -l
 NAME           SIZE PARENT FMT PROT LOCK 
 testimg       1024M          2           
@@ -404,9 +407,12 @@ NAME          PROVISIONED   USED
 testimg@snap1       1024M 65536k 
 testimg             1024M      0 
 <TOTAL>             1024M 65536k 
+```
 
-Excercice: try to write something on the original block device, then map and mount the snapshot.
+_Excercise_: try to write something on the original block device, then map and mount the snapshot.
+
 Check the content of the snapshot and the output of the command `rbd du`
+
 ---
 Hint: to mount the snaphot you will use the following options `-o ro,nouuid`
 ---
