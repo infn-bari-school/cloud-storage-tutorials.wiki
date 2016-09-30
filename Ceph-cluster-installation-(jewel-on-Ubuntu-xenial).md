@@ -256,11 +256,6 @@ ceph-deploy@ceph-adm-0:~/cluster-ceph$ ceph mds stat
 e5: 1/1/1 up {0=ceph-adm-0=up:active}
 ```
 
-Add the RADOS GW:
-```
-ceph-deploy rgw create ceph-adm-$GN
-```
-
 ## Operating the cluster
 
 To start all daemons:
@@ -322,7 +317,6 @@ Create a new image of size 1 GB:
 ```
 rbd create --size 1024 testimg
 ```
- 
 
 List the rbd images:
 ```
@@ -332,6 +326,90 @@ Show detailed information on a specific image:
 ```
 rbd info testimg
 ```
+
+---
+Note: Ceph block images are thin-provisioned: any actual physical storage is used until you begin saving data to them. To check how much space the rbd pool is using:
+```
+rados df
+```
+or
+```
+rbd du
+```
+You will get something like this:
+```
+warning: fast-diff map is not enabled for testimg. operation may be slow.
+NAME    PROVISIONED   USED 
+testimg       1024M 53248k 
+```
+
+Now let's map and mount the block device 
+```
+sudo rbd map testimg
+```
+
+---
+Note: Ceph Jewel, by default, creates new RBD images using features currently *unsupported* by krbd. You can disable these features on an existing image using the 'rbd feature disable' command or you can revert to pre-Jewel features for all new images by adding `rbd default features = 1` in your Ceph configuration file.
+---
+
+View rbd mapped:
+```
+rbd showmapped
+```
+Create FS and mount :
+```
+root@ceph-adm-0:~# mkfs.xfs /dev/rbd0 
+meta-data=/dev/rbd0              isize=512    agcount=9, agsize=31744 blks
+         =                       sectsz=512   attr=2, projid32bit=1
+         =                       crc=1        finobt=1, sparse=0
+data     =                       bsize=4096   blocks=262144, imaxpct=25
+         =                       sunit=1024   swidth=1024 blks
+naming   =version 2              bsize=4096   ascii-ci=0 ftype=1
+log      =internal log           bsize=4096   blocks=2560, version=2
+         =                       sectsz=512   sunit=8 blks, lazy-count=1
+realtime =none                   extsz=4096   blocks=0, rtextents=0
+root@ceph-adm-0:~# 
+root@ceph-adm-0:~# mkdir /mnt/myrbd
+root@ceph-adm-0:~# mount /dev/rbd0 /mnt/myrbd/
+```
+
+Write some data:
+```
+root@ceph-adm-0:~# dd if=/dev/urandom of=/mnt/myrbd/file1 bs=1024 count=10000
+10000+0 records in
+10000+0 records out
+10240000 bytes (10 MB, 9,8 MiB) copied, 0,716304 s, 14,3 MB/s
+```
+
+Check the used space:
+```
+root@ceph-adm-0:~# rbd du
+warning: fast-diff map is not enabled for testimg. operation may be slow.
+NAME     PROVISIONED   USED 
+testimg        1024M 65536k 
+```
+
+```
+rbd snap create rbd/testimg@snap1
+```
+
+root@ceph-adm-0:~# rbd ls -l
+NAME           SIZE PARENT FMT PROT LOCK 
+testimg       1024M          2           
+testimg@snap1 1024M          2           
+
+root@ceph-adm-0:~# rbd du
+warning: fast-diff map is not enabled for testimg. operation may be slow.
+NAME          PROVISIONED   USED 
+testimg@snap1       1024M 65536k 
+testimg             1024M      0 
+<TOTAL>             1024M 65536k 
+
+Excercice: try to write something on the original block device, then map and mount the snapshot.
+Check the content of the snapshot and the output of the command `rbd du`
+---
+Hint: to mount the snaphot you will use the following options `-o ro,nouuid`
+---
 
 ## CEPH FILESYSTEM
 To mount ceph FS with FUSE, first install ceph-fuse with the command
