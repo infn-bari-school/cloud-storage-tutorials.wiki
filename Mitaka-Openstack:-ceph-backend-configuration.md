@@ -316,11 +316,18 @@ Note the copy-on-write cloning of the image.
 Enable *live* snapshot editing /etc/nova/nova.conf:
 ```
 [workarounds]
-disable_libvirt_livesnapshot = True
+disable_libvirt_livesnapshot = False
 ```
-then restart `nova-api`:
+then restart `nova-compute`:
 ```
-service nova-api restart
+service nova-compute restart
+```
+
+Create a snapshot of the VM, then check the images pool:
+```
+root@ceph-adm-0:~# rbd -p images ls -l
+NAME                                        SIZE PARENT                                                                         FMT PROT LOCK 
+0617262a-cdbd-40ab-8571-cb8040b6d965      20480M vms/30641cb1-4c5d-4443-a458-a6e55bd0ffde_disk@883894ec3e9f47d2a55c399d0d3042bb   2      excl 
 ```
 
 ---
@@ -330,4 +337,8 @@ The Mitaka snapshot fails using kernel 3.1x with the following message:
 ```
 2016-09-30 22:28:41.106 29772 ERROR oslo_messaging.rpc.dispatcher libvirtError: internal error: unable to execute QEMU command 'migrate': Migration disabled: failed to allocate shared memory
 ```
+
+### Live migration
+
+
 
