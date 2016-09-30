@@ -2,6 +2,13 @@
 
 Tutorial Goal: learn how to configure Glance, Nova and Cinder to use Ceph RBD as storage backend.
 
+## Pre-flight:
+
+Install `crudini` on Openstack nodes (this tool will be used to edit the configuration files):
+```
+sudo apt-get install -y crudini
+```
+
 ## Configure clients:
 
 Install the key and the repo:
@@ -11,15 +18,9 @@ wget -q -O- 'https://download.ceph.com/keys/release.asc' | sudo apt-key add -
 echo deb http://download.ceph.com/debian-jewel/ $(lsb_release -sc) main | sudo tee /etc/apt/sources.list.d/ceph.list
 sudo apt-get update
 ```
-
-on the `glance-api` node:
+Install python-rbd and ceph-common:
 ```
-sudo apt-get install python-rbd
-```
-
-on the On the `nova-compute`, `cinder-backup` and on the `cinder-volume` node: 
-```
-sudo apt-get install ceph-common
+sudo apt-get install -y python-rbd ceph-common
 ```
 
 On the nodes running glance-api, cinder-volume, nova-compute copy the ceph.conf file `/etc/ceph/ceph.conf`
@@ -43,25 +44,25 @@ ceph auth get-or-create client.cinder-backup mon 'allow r' osd 'allow class-read
 Add the keyrings for client.cinder, client.glance, and client.cinder-backup to the appropriate nodes and change their ownership:
 ```
 # on the cinder-volume and nova-api servers: 
-ceph auth get-or-create client.cinder |  sudo tee /etc/ceph/ceph.client.cinder.keyring
+ssh ceph-adm-$GN ceph auth get-or-create client.cinder |  sudo tee /etc/ceph/ceph.client.cinder.keyring
 sudo chown cinder:cinder /etc/ceph/ceph.client.cinder.keyring
 
 # on the glance-api server:
-ceph auth get-or-create client.glance | sudo tee /etc/ceph/ceph.client.glance.keyring
+ssh ceph-adm-$GN ceph auth get-or-create client.glance | sudo tee /etc/ceph/ceph.client.glance.keyring
 sudo chown glance:glance /etc/ceph/ceph.client.glance.keyring
 ```
 
 ## Enable RBD backend for Cinder:
 
-Nodes running nova-compute need the keyring file for the nova-compute process:
+Nodes running `nova-compute` need the keyring file for the nova-compute process:
 
 ```
-ceph auth get-or-create client.cinder | ssh {your-nova-compute-server} sudo tee /etc/ceph/ceph.client.cinder.keyring
+ssh ceph-adm-$GN ceph auth get-or-create client.cinder | sudo tee /etc/ceph/ceph.client.cinder.keyring
 ```
 
 Moreover the `nova-compute` nodes need to store the secret key of the client.cinder user in libvirt:
 ```
-ceph auth get-key client.cinder |  tee client.cinder.key
+ssh ceph-adm-$GN ceph auth get-key client.cinder |  tee client.cinder.key
 ```
 
 Then, on the compute nodes, add the secret key to libvirt and remove the temporary copy of the key:
@@ -139,7 +140,6 @@ service glance-api restart
 service glance-registry restart
 ```
 
-
 ### CONFIGURING CINDER
 
 OpenStack requires a driver to interact with Ceph block devices. You must also specify the pool name for the block device. Edit /etc/cinder/cinder.conf enabling the new backend rbddriver in the [DEFAULT] section:
@@ -189,6 +189,12 @@ rbd_user=cinder
 rbd_secret_uuid=457eb676-33da-42ec-9a8c-9293d545c337
 ```
 
+Using crudini:
+```
+crudini --set /etc/nova/nova.conf DEFAULT rbd_user cinder
+crudini --set /etc/nova/nova.conf DEFAULT rbd_secret_uuid 457eb676-33da-42ec-9a8c-9293d545c337
+```
+
 ## Enable RBD backend for Nova:
 
 In order to boot all the virtual machines directly into Ceph, you must configure the ephemeral backend for Nova.
@@ -217,12 +223,11 @@ inject_partition = -2
 
 Using crudini:
 ```
-export RBD_SECRET_UUID=<>
 crudini --set /etc/nova/nova.conf libvirt images_type rbd
 crudini --set /etc/nova/nova.conf libvirt images_rbd_pool vms
 crudini --set /etc/nova/nova.conf libvirt images_rbd_ceph_conf /etc/ceph/ceph.conf
 crudini --set /etc/nova/nova.conf libvirt rbd_user cinder
-crudini --set /etc/nova/nova.conf libvirt rbd_secret_uuid $RBD_SECRET_UUID
+crudini --set /etc/nova/nova.conf libvirt rbd_secret_uuid 457eb676-33da-42ec-9a8c-9293d545c337
 crudini --set /etc/nova/nova.conf libvirt  disk_cachemodes "network=writeback"
 
 crudini --set /etc/nova/nova.conf libvirt inject_password false
@@ -238,3 +243,72 @@ Restart nova-compute:
 ```
 service nova-compute restart 
 ```
+
+## Test it!
+
+Upload an image into glance:
+```
+wget https://cloud-images.ubuntu.com/trusty/current/trusty-server-cloudimg-amd64-disk1.img
+
+#convert qcow2 to raw:
+qemu-img convert -O raw trusty-server-cloudimg-amd64-disk1.img trusty-server-cloudimg-amd64-disk1.raw  
+
+#upload the image to glance:
+openstack image create --container-format bare --disk-format raw --file trusty-server-cloudimg-amd64-disk1.raw --public ubuntu-trusty-rbd
+```
+
+Check the images pool:
+```
+rbd -p images ls
+```
+
+Create a block device on the RBD backend. 
+First of all, you need to define a new volume type associated to the RBD backend:
+```
+openstack volume type create --property volume_backend_name=RBD CEPH
+```
+
+Create a volume of type CEPH:
+```
+openstack volume create --type CEPH --size 2 testVolume
+```
+
+Check:
+```
+root@stack-group-00:~# openstack volume list
++--------------------------------------+--------------+-----------+------+-------------+
+| ID                                   | Display Name | Status    | Size | Attached to |
++--------------------------------------+--------------+-----------+------+-------------+
+| 8c8d1f17-740a-4a8d-a697-805126a8c0b5 | testVolume   | available |    2 |             |
++--------------------------------------+--------------+-----------+------+-------------+
+```
+
+Check the pool `volumes`:
+```
+rbd -p volumes ls
+volume-8c8d1f17-740a-4a8d-a697-805126a8c0b5
+```
+
+Start an instance from the image you have uploaded.
+Check the `vms`pool:
+```
+# rbd -p vms ls -l
+NAME                                        SIZE PARENT                                           FMT PROT LOCK 
+30641cb1-4c5d-4443-a458-a6e55bd0ffde_disk 20480M images/22e808de-72a4-43ff-9a40-d6cbe60f2930@snap   2      excl 
+```
+Get info about the image:
+```
+root@ceph-adm-0:~# rbd info vms/30641cb1-4c5d-4443-a458-a6e55bd0ffde_disk
+rbd image '30641cb1-4c5d-4443-a458-a6e55bd0ffde_disk':
+	size 20480 MB in 5120 objects
+	order 22 (4096 kB objects)
+	block_name_prefix: rbd_data.11de782f4706
+	format: 2
+	features: layering, exclusive-lock, object-map, fast-diff, deep-flatten
+	flags: 
+	parent: images/22e808de-72a4-43ff-9a40-d6cbe60f2930@snap
+	overlap: 2252 MB
+```
+Note the copy-on-write cloning of the image.
+
+
