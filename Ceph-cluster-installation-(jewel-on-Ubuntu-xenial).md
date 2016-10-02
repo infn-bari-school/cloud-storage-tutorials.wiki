@@ -11,7 +11,7 @@ Each group can access 4 nodes:
 - 1 *admin* node: deploy, mon, mds, rgw   
 - 3 *osd* nodes 
 
-[[https://github.com/infn-bari-school/ceph/blob/master/images/ceph-tutorial1-oct2016.png]]
+[[https://github.com/infn-bari-school/ceph/blob/master/images/ceph-tutorial-oct2016.png]]
 
 The hostnames of the nodes include the group number, e.g. participants of `group 1` will use the following nodes:
 - ceph-adm-1
