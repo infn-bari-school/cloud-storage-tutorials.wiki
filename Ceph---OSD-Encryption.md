@@ -1,7 +1,7 @@
 # Prepare the encrypted pool on ceph #
 
 For this tutorial we will use the replica 3 ceph cluster shown in the following figure:
-![ceph-cluster-1.png](https://bitbucket.org/repo/jXRy9X/images/3830210916-ceph-cluster-1.png)
+![ceph-cluster-1.png](https://github.com/infn-bari-school/cloud-storage-tutorials/blob/master/images/ceph-tutorial-oct2016.png)
 
 To create an encrypted pool we will execute the following steps:
 1. add new OSDs to the cluster using the --dmcrypt option;
@@ -9,7 +9,7 @@ To create an encrypted pool we will execute the following steps:
 3. create the pool "encrypted" and associate it with the rule "encrypted_ruleset".
 
 The final setup of the cluster is shown in the following figure: 
-![ceph-cluster-2.png](https://bitbucket.org/repo/jXRy9X/images/3634567-ceph-cluster-2.png)
+![ceph-cluster-2.png](https://github.com/infn-bari-school/cloud-storage-tutorials/blob/master/images/ceph-encrypt-oct2016.png)
 
 ## Step1: add the new encrypted OSDs
 From the admin node (node-0), into the working directory (`cd cluster-ceph`), run these commands:
