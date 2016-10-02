@@ -8,7 +8,7 @@ Participants are divided in groups of 2 persons.
 
 Each group can access 4 nodes:
 
-- 1 *admin* node: deploy, mon, mds, rgw   
+- 1 *admin* node: deploy, mon, mds   
 - 3 *osd* nodes 
 
 [[https://github.com/infn-bari-school/ceph/blob/master/images/ceph-tutorial-oct2016.png]]
