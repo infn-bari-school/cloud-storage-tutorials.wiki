@@ -340,5 +340,33 @@ The Mitaka snapshot fails using kernel 3.1x with the following message:
 
 ### Live migration
 
+On each compute node you have to
+- Enable passwordless login for the user `nova`
 
+- update the libvirt configurations. Modify /etc/libvirt/libvirtd.conf as follows:
+```
+before : #listen_tls = 0
+after : listen_tls = 0
 
+before : #listen_tcp = 1
+after : listen_tcp = 1
+
+add: auth_tcp = "none" 
+```
+- Modify /etc/init/libvirt-bin.conf:
+```
+before : exec /usr/sbin/libvirtd -d
+after : exec /usr/sbin/libvirtd -d -l
+```
+-l is short for –listen
+
+- Modify /etc/default/libvirt-bin:
+```
+before :libvirtd_opts=" -d"
+after :libvirtd_opts=" -d -l"
+```
+Restart libvirt. After executing the command, ensure that libvirt is successfully restarted.
+```
+$ stop libvirt-bin && start libvirt-bin
+$ ps -ef | grep libvirt
+```
