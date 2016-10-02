@@ -2,6 +2,11 @@
 
 Tutorial Goal: learn how to configure Glance, Nova and Cinder to use Ceph RBD as storage backend.
 
+## Requirements:
+You need:
+- a running Openstack instances
+- a running Ceph cluster
+
 ## Pre-flight:
 
 Install `crudini` on Openstack nodes (this tool will be used to edit the configuration files):
