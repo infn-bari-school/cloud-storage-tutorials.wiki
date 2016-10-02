@@ -441,3 +441,17 @@ Note2:  the `mount_point_path` must exist before you can mount the ceph filesyst
 In our case the mountpoint is the directory `/ceph-fs` that we create with
 
 `sudo mkdir /ceph-fs`
+
+
+## Restore procedure
+
+If at any point you run into trouble and you want to start over, execute the following to purge the configuration:
+```
+ceph-deploy purgedata {ceph-node} [{ceph-node}]
+ceph-deploy forgetkeys
+```
+To purge the Ceph packages too, you may also execute:
+```
+ceph-deploy purge {ceph-node} [{ceph-node}]
+```
+If you execute purge, you must re-install Ceph.
