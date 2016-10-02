@@ -15,7 +15,7 @@ The final setup of the cluster is shown in the following figure:
 ## Step1: add the new encrypted OSDs
 From the admin node (node-0), into the working directory (`cd cluster-ceph`), run these commands:
 ```
-for i in {1..3}; do ceph-deploy osd create --dmcrypt node-$i:vdc; done
+ceph-deploy osd create --dmcrypt ceph-node1-$GN:vdc ceph-node2-$GN:vdc ceph-node3-$GN:vdc 
 ```
 
 Note: by default, ceph stores the encryption keys in the folder /etc/ceph/dmcrypt-keys. 
