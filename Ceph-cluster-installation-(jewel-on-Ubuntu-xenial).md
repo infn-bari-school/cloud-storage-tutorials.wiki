@@ -121,7 +121,7 @@ ceph-deploy new ceph-adm-$GN
 ```
 Add the following line in ceph.conf [global]:
 ```
-osd pool default size = 3
+osd pool default size = 2
 ```
 Install ceph:
 ```
@@ -155,9 +155,9 @@ ceph-deploy disk list ceph-node1-$GN
 ceph-deploy disk list ceph-node2-$GN
 ceph-deploy disk list ceph-node3-$GN
 ```
-Create the OSDs on ceph-node1, ceph-node2 and ceph-node3 (vdb device):
+Create the OSDs on ceph-node1, ceph-node2 and ceph-node3 (vdc device):
 ```
-ceph-deploy osd create ceph-node1-$GN:vdb ceph-node2-$GN:vdb ceph-node3-$GN:vdb 
+ceph-deploy osd create ceph-node1-$GN:vdc ceph-node2-$GN:vdc ceph-node3-$GN:vdc 
 ```
 
 Use ceph-deploy to copy the configuration file and admin key to your admin node and your Ceph Nodes so that you can use the ceph CLI without having to specify the monitor address and ceph.client.admin.keyring each time you execute a command:
