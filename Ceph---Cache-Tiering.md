@@ -94,26 +94,25 @@ rule ssd_ruleset {
    ceph osd tree
    ```
 
-The new cluster structure should look like this:
-```
-$ ceph osd tree
-ID WEIGHT  TYPE NAME                 UP/DOWN REWEIGHT PRIMARY-AFFINITY 
--8 0.13197 root ssd                                                    
--5 0.04399     host ceph-node1-0-ssd                                   
- 3 0.04399         osd.3                  up  1.00000          1.00000 
--6 0.04399     host ceph-node2-0-ssd                                   
- 4 0.04399         osd.4                  up  1.00000          1.00000 
--7 0.04399     host ceph-node3-0-ssd                                   
- 5 0.04399         osd.5                  up  1.00000          1.00000 
--1 0.13197 root default                                                
--2 0.04399     host ceph-node1-0                                       
- 0 0.04399         osd.0                  up  1.00000          1.00000 
--3 0.04399     host ceph-node2-0                                       
- 1 0.04399         osd.1                  up  1.00000          1.00000 
--4 0.04399     host ceph-node3-0                                       
- 2 0.04399         osd.2                  up  1.00000          1.00000 
-
-```
+   The new cluster structure should look like this:
+   ```
+   $ ceph osd tree
+   ID WEIGHT  TYPE NAME                 UP/DOWN REWEIGHT PRIMARY-AFFINITY 
+   -8 0.13197 root ssd                                                    
+   -5 0.04399     host ceph-node1-0-ssd                                   
+    3 0.04399         osd.3                  up  1.00000          1.00000 
+   -6 0.04399     host ceph-node2-0-ssd                                   
+    4 0.04399         osd.4                  up  1.00000          1.00000 
+   -7 0.04399     host ceph-node3-0-ssd                                   
+    5 0.04399         osd.5                  up  1.00000          1.00000 
+   -1 0.13197 root default                                                
+   -2 0.04399     host ceph-node1-0                                       
+    0 0.04399         osd.0                  up  1.00000          1.00000 
+   -3 0.04399     host ceph-node2-0                                       
+    1 0.04399         osd.1                  up  1.00000          1.00000 
+   -4 0.04399     host ceph-node3-0                                       
+    2 0.04399         osd.2                  up  1.00000          1.00000 
+   ```
 
 1. Create the pool 'ssdcache'
    
