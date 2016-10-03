@@ -39,7 +39,7 @@ On *each* node
 - create the user `ceph-deploy` and set the password:
 ```
 sudo useradd -d /home/ceph-deploy -m ceph-deploy
-sudo passwd ceph-deploy`
+sudo passwd ceph-deploy
 ```
 - provide full privileges to the user adding the following line to /etc/sudoers.d/ceph:
 ```
