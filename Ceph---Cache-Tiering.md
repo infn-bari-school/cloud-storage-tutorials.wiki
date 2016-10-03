@@ -4,9 +4,7 @@ Add a new volume to each node of the cluster.
 
 From the admin node, into the working directory (cd cluster-ceph), run these commands:
 ```
-ceph-deploy osd create node-1:vdX
-ceph-deploy osd create node-2:vdX
-ceph-deploy osd create node-3:vdX
+ceph-deploy osd create ceph-node1-$GN:vdX ceph-node2-$GN:vdX ceph-node3-$GN:vdX  
 ```
 
 Replace `vdX` with the right device name.
@@ -29,40 +27,36 @@ Replace `vdX` with the right device name.
     crushtool -d {compiled-crushmap-filename} -o {decompiled-crushmap-filename}
     ```
 
-1. Modify the crush map
+1. Modify the crush map moving the osd.[3-5] into dedicated buckets, group then in the new root `ssd` and add a new rule `ssd_ruleset`:
    ```
-   host node-1-ssd {
-	id -5		# do not change unnecessarily
-	# weight 0.005
-	alg straw
-	hash 0	# rjenkins1
-	item osd.3 weight 0.005
-   }
-   host node-2-ssd {
-	id -6		# do not change unnecessarily
-	# weight 0.005
-	alg straw
-	hash 0	# rjenkins1
-	item osd.4 weight 0.005
-   }
-   host node-3-ssd {
-	id -7		# do not change unnecessarily
-	# weight 0.005
-	alg straw
-	hash 0	# rjenkins1
-	item osd.5 weight 0.005
-   }
-   root ssd {
+host ceph-node1-0-ssd {
+        id -5           # do not change unnecessarily
+        alg straw
+        hash 0  # rjenkins1
+        item osd.3 weight 0.044
+}
+host ceph-node2-0-ssd {
+        id -6           # do not change unnecessarily
+        alg straw
+        hash 0  # rjenkins1
+        item osd.4 weight 0.044
+}
+host ceph-node3-0-ssd {
+        id -7           # do not change unnecessarily
+        alg straw
+        hash 0  # rjenkins1
+        item osd.5 weight 0.044
+}
+
+root ssd {
 	id -8		# do not change unnecessarily
-	# weight 0.015
 	alg straw
 	hash 0	# rjenkins1
-	item node-1-ssd weight 0.005
-	item node-2-ssd weight 0.005
-	item node-3-ssd weight 0.005
-   }
-   # rules
-   rule ssd_ruleset {
+	item ceph-node1-0-ssd weight 0.044
+	item ceph-node2-0-ssd weight 0.044
+	item ceph-node3-0-ssd weight 0.044
+}
+rule ssd_ruleset {
 	ruleset 1
 	type replicated
 	min_size 1
@@ -70,7 +64,7 @@ Replace `vdX` with the right device name.
 	step take ssd
 	step chooseleaf firstn 0 type host
 	step emit
-   }
+}
    ```
     
    Note: the ids of the added entities may be different - take care of replacing them in order to use unique ids inside the map.
@@ -99,6 +93,27 @@ Replace `vdX` with the right device name.
    ceph status
    ceph osd tree
    ```
+
+The new cluster structure should look like this:
+```
+$ ceph osd tree
+ID WEIGHT  TYPE NAME                 UP/DOWN REWEIGHT PRIMARY-AFFINITY 
+-8 0.13197 root ssd                                                    
+-5 0.04399     host ceph-node1-0-ssd                                   
+ 3 0.04399         osd.3                  up  1.00000          1.00000 
+-6 0.04399     host ceph-node2-0-ssd                                   
+ 4 0.04399         osd.4                  up  1.00000          1.00000 
+-7 0.04399     host ceph-node3-0-ssd                                   
+ 5 0.04399         osd.5                  up  1.00000          1.00000 
+-1 0.13197 root default                                                
+-2 0.04399     host ceph-node1-0                                       
+ 0 0.04399         osd.0                  up  1.00000          1.00000 
+-3 0.04399     host ceph-node2-0                                       
+ 1 0.04399         osd.1                  up  1.00000          1.00000 
+-4 0.04399     host ceph-node3-0                                       
+ 2 0.04399         osd.2                  up  1.00000          1.00000 
+
+```
 
 1. Create the pool 'ssdcache'
    
