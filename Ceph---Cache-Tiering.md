@@ -1,6 +1,6 @@
 ## Add the new SSD OSDs to the cluster:
 
-![cache-tier](https://github.com/infn-bari-school/cloud-storage-tutorials/blob/master/images/ceph-cache-tier-oct2016.png)
+![cache-tier](https://github.com/infn-bari-school/cloud-storage-tutorials/blob/master/images/ceph-cache-oct2016.png)
 
 From the admin node, into the working directory (cd cluster-ceph), run these commands:
 ```
